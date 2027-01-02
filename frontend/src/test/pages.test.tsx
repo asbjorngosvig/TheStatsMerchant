@@ -1,11 +1,11 @@
 import { teamName } from "../lib/teams"
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { expect, it } from "vitest"
 import { facts } from "../components/PlayerCard"
 import type { Player } from "../lib/api"
 import { addDays, showDay } from "../lib/dates"
-import { fake, address, game, gamesBar, label, open, cells, side, today } from "./site"
+import { fake, address, back, game, gamesBar, label, open, cells, side, today } from "./site"
 
 it("shows the best in several parts of the game on the front page, and the standings", async () => {
   open("/")
@@ -217,6 +217,27 @@ it("has the leaders in every stat of a category, and asks only for the open one"
   await waitFor(() => expect(board("TOV").textContent).toMatch(/Bo Berg1\.0.*Ann Čapek3\.0/)) // the fewest lead
   await userEvent.click(screen.getByRole("tab", { name: "Highlights" }))
   expect(address).toBe("/leaders/players")
+})
+
+it("finds the leaders in a stat by its name, and a tab shows the whole category again", async () => {
+  open("/leaders/players?position=C")
+  const box = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Search for a stat" }), boards = () => screen.getAllByRole("link", { name: /^Full list for/ }).map((l) => l.textContent!.replace(/^Full list for (.*) .$/, "$1"))
+  await userEvent.type(box(), "win shares{Enter}")
+  expect([address, box().value]).toEqual(["/leaders/players?position=C&view=overview&stat=WS", "Win Shares"])
+  await waitFor(() => expect(boards()).toEqual(["Win Shares"]))
+  await userEvent.type(box(), "passes{Enter}") // a stat of another group, with a few filters on
+  await waitFor(() => expect(screen.getByRole("region", { name: "Passes" }).textContent).toContain("Bo Berg50.0"))
+  expect(boards()).toEqual(["Passes"])
+  await userEvent.click(screen.getByRole("tab", { name: "Playmaking" }))
+  await waitFor(() => expect(boards().length).toBeGreaterThan(5))
+  expect([address, box().value]).toEqual(["/leaders/players?position=C&view=playmaking", ""])
+  await act(() => back())
+  await waitFor(() => expect(boards()).toEqual(["Passes"]))
+})
+
+it.each(["view=overview&stat=nonsense", "view=overview&stat=GP", "view=overview&stat=PASSES_MADE"])("shows the category when its stat is not there: %s", async (query) => {
+  open(`/leaders/players?${query}`)
+  await waitFor(() => expect(screen.getByRole("region", { name: "PTS" })).toBeTruthy())
 })
 
 it("keeps the category from players to teams when both have it", async () => {
