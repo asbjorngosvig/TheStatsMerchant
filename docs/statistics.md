@@ -27,6 +27,10 @@ games, and only exist for seasons with game logs.
 | `OBPM`, `DBPM`, `BPM`, `VORP` | BPM is points per 100 possessions above average |
 | `BPM_POSITION`, `BPM_ROLE` | Estimates used by BPM: 1 is point guard or creator, 5 is center or receiver |
 
+`PTS_CREATED` is in the group `track_passing` instead, and only for players: their points per game plus
+`AST_POINTS_CREATED`, the points that NBA.com counts from their assists. It is worked out when it is shown, and only
+exists for seasons with tracking data.
+
 A stat that cannot be calculated, such as FT% without attempts, is empty (`NULL`).
 
 ## Differences from other sites

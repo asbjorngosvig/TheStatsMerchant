@@ -1282,7 +1282,8 @@
    "AST_POINTS_CREATED": false,
    "AST_ADJ": false,
    "AST_TO_PASS_PCT": false,
-   "AST_TO_PASS_PCT_ADJ": false
+   "AST_TO_PASS_PCT_ADJ": false,
+   "PTS_CREATED": false
   },
   "track_elbow_touch": {
    "GP": false,
