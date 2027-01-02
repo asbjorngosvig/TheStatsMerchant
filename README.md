@@ -36,7 +36,7 @@ see [Deployment](#deployment).
 - [x] Website: a page about privacy
 - [x] Website: press a stat to see what it means, and what the number is worth
 - [x] Website: scores of games being played, up to about ten minutes old
-- [x] Website: core page metadata, glossary and ratings HTML, robots.txt and sitemap
+- [x] Website: core page metadata, glossary HTML, robots.txt and sitemap
 - [x] Website: current player and team profiles with stats in HTML and a separate sitemap
 - [x] Website: individual stat leaders by season and structured data for rankings and profiles
 - [x] Website: profiles of retired players with their earlier seasons in HTML and the sitemap
@@ -241,6 +241,7 @@ that anymore, or won't if they keep missing games as often as so far. It always 
 does not know the exception for injuries that end a season after 62 games. Rookie and Sixth Man of the Year don't
 have the rule.
 
+The API still calculates custom ratings for internal use. The website no longer displays them.
 Players get three ratings and teams one, from 0 to 100, where 50 is average: `OFFENSE_RATING`, `DEFENSE_RATING`
 and `RATING`, which for players is 75% offense and 25% defense. For each part, the distance from the
 average is measured in standard deviations, and these are added with a weight:
@@ -307,7 +308,7 @@ five qualified players or three teams for that stat. The initial HTML includes t
 and matching JSON-LD. Exact ties share a rank; the table stops after 50 rows.
 
 `frontend/src/lib/searchPages.ts` lists the public destinations. `frontend/searchBuild.tsx` builds their
-HTML, `/robots.txt` and `/sitemap.xml` without a database. The glossary and rating definitions are readable
+HTML, `/robots.txt` and `/sitemap.xml` without a database. The glossary definitions are readable
 without JavaScript. Custom views of these core routes stay shareable but get `X-Robots-Tag: noindex`.
 For a new destination, update the route list, React router and browser tests, then run `python check.py containers`
 from `backend/` to test the public addresses. Verify the domain in Google Search Console and submit
@@ -317,17 +318,16 @@ No visitor tracking is required.
 
 | Address | Contents |
 |---|---|
-| `/` | Search, my team, the five best players in overall, offensive and defensive rating, points, assists and rebounds, the best teams, and the top of the standings |
-| `/players`, `/teams` | Tables divided into categories, with tiers from S+ to F. The address holds the category, sorting and filters, so a view can be shared. The back button goes to the category before, as with the tabs of leaders and diagrams. Players can be filtered by position, conference, team and age |
+| `/` | Search, my team, the five leaders in points, assists and rebounds per game, and the top of the standings |
+| `/players`, `/teams` | Tables divided into categories. Players start with the highest points per game first. The address holds the category, sorting and filters, so a view can be shared. The back button goes to the category before, as with the tabs of leaders and diagrams. Players can be filtered by position, conference, team and age |
 | `/players/{id}`, `/teams/{id}` | This season, the career and the trophies of a player, with a table of all seasons where each leads to its page. Percentile bars, for a player of every stat in the tables in the same categories, games, shot zones, play types, on/off, for players season highs, and for teams lineups, players and injuries |
 | `/players/directory` | Current and former players by surname. Jump to a letter or filter by name. The initial HTML links to every player in the profile sitemap. |
 | `/leaders/players`, `/leaders/teams` | The five best in twelve stats, and in every stat of a category |
 | `/leaders/players/per`, `/leaders/teams/defensive-rating/2024-25` | Leaders in one stat. Omit the season for the latest rankings. |
 | `/compare/players?ids=1,2`, `/compare/teams?ids=1,2` | Up to four side by side, two of them with the stats between them, and with the best number in each row marked. The names stay at the top, and on phones the cards are small so that the numbers start on the first screen. Players with too few minutes also get bars. Two players have a link to a graphic of them |
 | `/diagrams` | Make a diagram of players or teams: scatter plot, bars, radar, the trend of a stat through the season, careers side by side, or two players against each other. The address holds everything that is chosen |
-| `/pick-a-player` | Two players without their names. Pick the better one, and see who they are, which one our rating prefers and what others picked. `/blind-test`, its old address, leads there |
+| `/pick-a-player` | Two players without their names. Pick the better one, and see who they are and what others picked. `/blind-test`, its old address, leads there |
 | `/glossary` | Every stat in plain words |
-| `/ratings` | How the ratings and the tiers work |
 | `/privacy` | What is saved about visitors, why and for how long |
 | `/standings`, `/schedule` | Both conferences or, with `view=expected`, the record of each team beside the one expected from its points, and a week of games with the top scorers of finished ones, the watchability of those in the next seven days, and a button for more |
 | `/games/{id}` | One game. Every place that shows a game leads here |
@@ -342,10 +342,7 @@ The average of players is that of those who are ranked. A career has no rank or 
 Pick a player the numbers come after the choice. In tables a press on a name sorts, so there the box opens when the name is held, or with Shift and Enter, and in the
 tables of all players and teams also when a number is pressed. For the Tab key each group of names is one stop, and the arrows go through them.
 
-The badge next to a player or team comes from their overall rating: S+ from 97, S from 90, A from 70,
-B from 50, C from 40, D from 30 and F below, so that S is rare and S+ very rare. There is no fixed number of
-places in a tier. The colours of single stats use the same limits on the percentile instead, so S+ is the top
-3%, S the top 10% and so on. Differences without a percentile, such as plus/minus, the net rating
+The colours of individual stats follow their percentiles. Differences without a percentile, such as plus/minus, the net rating
 in the standings and a team with and without a player, are green above zero and red below it, like wins and losses. Stats
 that are neither good nor bad, such as pace and minutes, have no colour.
 
@@ -382,7 +379,7 @@ The website takes the first pair that the visitor has not seen, and nobody is in
 played, they come again from the beginning. The names are in the answer from the API, but not in the page before the choice. What others
 picked is only asked for after it.
 
-How often the visitor agreed with the rating and the last 1,000 pairs are kept in their own browser, as `pick-a-player`. A pair that is
+The last 1,000 pairs are kept in the visitor's browser as `pick-a-player`. A pair that is
 there is not counted again, also after a reload. If the browser stores nothing, it is kept until the page is closed.
 
 The server only saves totals: the season, the pair, and how many picked each player (`answers.py`). To make it hard to vote many times, an
