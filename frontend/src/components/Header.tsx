@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, NavLink, useLocation } from "react-router"
 import { usePeriodLink } from "../lib/period"
 import { Search } from "./Search"
+import { Logo } from "./Logo"
 
 const PAGES = [["/players", "Players"], ["/teams", "Teams"], ["/leaders", "Leaders"], ["/compare", "Compare"], ["/diagrams", "Diagrams"], ["/standings", "Standings"], ["/schedule", "Schedule"], ["/pick-a-player", "Pick a player"]]
 const ONLY_NOW = ["/standings", "/schedule", "/pick-a-player"] // the others keep the chosen season
@@ -26,17 +27,6 @@ function ThemeButton() {
   )
 }
 
-/** Three steps up, drawn as a rising row of blocks. */
-export function Logo({ className = "size-6" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={className}>
-      <rect x="1" y="14" width="6.5" height="9" rx="1.5" fill="var(--ink)" />
-      <path d="M8.75 9.5A1.5 1.5 0 0 1 10.25 8h3.5a1.5 1.5 0 0 1 1.5 1.5V23h-6.5z" fill="var(--accent)" />
-      <path d="M16.5 2.5A1.5 1.5 0 0 1 18 1a5 5 0 0 1 5 5v15.500a1.500 1.500 0 0 1-1.500 1.500h-5z" fill="var(--accent)" />
-    </svg>
-  )
-}
-
 export function Header() {
   const { pathname } = useLocation(), home = pathname === "/", link = usePeriodLink()
   // On phones the menu is wider than the screen, so bring the current page into view.
@@ -56,7 +46,7 @@ export function Header() {
     <header className="border-b border-line">
       <div className="wrap">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3">
-          <Link to="/" className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight"><Logo />TheStatsMerchant</Link>
+          <Link to="/" className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight"><Logo className="size-6" />TheStatsMerchant</Link>
           <div className={`flex-1 max-sm:order-last max-sm:basis-full ${home ? "max-sm:hidden" : ""}`}>{!home && <Search />}</div>
           <div className="max-sm:ml-auto"><ThemeButton /></div>
         </div>

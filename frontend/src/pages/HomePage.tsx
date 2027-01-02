@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
-import { Logo } from "../components/Header"
+import { Logo } from "../components/Logo"
 import { MyTeam } from "../components/MyTeam"
 import { usePageTitle } from "../components/Page"
 import { Search } from "../components/Search"
