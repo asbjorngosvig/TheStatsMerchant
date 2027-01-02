@@ -4,6 +4,7 @@ import { localDay, showDay, visitorDay } from "../lib/dates"
 import { format, unit, type Format } from "../lib/format"
 import { formatOf, type Column, type Mode } from "../lib/stats"
 import { hasLogo, logoUrl } from "../lib/teams"
+import { Logo } from "./Logo"
 
 // Every diagram is drawn by a function of the width, so the page and the downloaded image are the same drawing in two sizes.
 // The image is made without the style sheets of the page. So everything is in attributes, and colours are the site's variables.
@@ -361,7 +362,8 @@ export function PictureSvg({ picture: { title, subtitle, notes, draw, named }, w
       {under.map((t, i) => <Text key={i} x={pad} y={pad + titles.length * 29 + 14 + i * 19} size={14}>{t}</Text>)}
       <g transform={`translate(${pad} ${top})`}>{body}</g>
       {small.map((t, i) => <Text key={i} x={pad} y={after + 10 + i * 16}>{t}</Text>)}
-      <Text x={pad} y={height - 15} size={14} weight={800} fill={INK}>TheStatsMerchant</Text>
+      <Logo x={pad} y={height - 29} width={18} height={18} />
+      <Text x={pad + 23} y={height - 15} size={14} weight={800} fill={INK}>TheStatsMerchant</Text>
     </svg>
   )
 }
