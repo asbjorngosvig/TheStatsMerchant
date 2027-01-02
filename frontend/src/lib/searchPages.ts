@@ -17,6 +17,7 @@ export const pages = new Map<string, [string, string]>([
   ["/ratings", ["How NBA Player and Team Ratings Work", "Learn how TheStatsMerchant rates NBA players and teams on a scale from 0 to 100 and assigns tiers from F to S+."]],
   ["/diagrams", ["NBA Stats Charts", "Chart NBA stats with scatter plots, bars and radar charts, or follow player careers season by season."]],
   ["/pick-a-player", ["Pick a Player: NBA Stats Game", "Choose between two NBA players by their stats, then reveal their names and see how others voted."]],
+  ["/privacy", ["Privacy", "What TheStatsMerchant saves about its visitors, why and for how long. There are no accounts, cookies or ads."]],
 ])
 
 /** The backend writes the HTML of this page and lists it in profiles.xml, so it is not one of the pages above. */
@@ -37,6 +38,11 @@ export function metadata(path: string, search = "", fallback?: string) {
     const detail = clean.startsWith("/players/") ? "points, assists, rebounds and shooting efficiency" : "record, scoring and team efficiency"
     return { full: `${fallback} NBA Stats · TheStatsMerchant`, canonical: origin + clean,
       description: `${fallback} NBA regular season stats: ${detail}.` }
+  }
+  // The same words as in game_html.py. Games between teams that are not decided yet can't be told apart.
+  if (fallback && /^\/games\/[^/]+$/.test(clean) && !/\bTBD\b/.test(fallback)) {
+    return { full: `${fallback} · TheStatsMerchant`, canonical: origin + clean,
+      description: `${fallback}: score, box score, team stats and recent games between the teams.` }
   }
   const title = (!custom && page ? page[0] : fallback)
   const full = title ? `${title} · TheStatsMerchant` : "TheStatsMerchant"

@@ -40,6 +40,7 @@ see [Deployment](#deployment).
 - [x] Website: current player and team profiles with stats in HTML and a separate sitemap
 - [x] Website: individual stat leaders by season and structured data for rankings and profiles
 - [x] Website: profiles of retired players with their earlier seasons in HTML and the sitemap
+- [x] Website: games with the score and box score in HTML
 - [x] Website: alphabetical player directory with links to current and historical profiles
 - [ ] Website: playoffs
 - [ ] Automatic updates after games
@@ -286,11 +287,13 @@ npm run dev
 
 It sends requests for `/api` to http://127.0.0.1:8000, or to `API_URL` if that is set.
 `npm run build` puts the finished site in `frontend/dist`. `deploy/Caddyfile` routes `/api` to the API,
-serves the main pages from `_pages`, and returns 404 for unknown paths. Games, privacy and custom
+serves the main pages from `_pages`, and returns 404 for unknown paths. Custom
 views use `index.html`. For direct player and team links, FastAPI uses the same built `index.html` to
 send a first table before React loads the interactive profile. No data is copied into the website build.
 `backend/nbastats/profile_html.py` formats regular-season stats, including earlier seasons for players.
-Missing profiles return 404. `/profiles.xml` lists the player directory, this season's profiles with games and scoring data, and players
+`backend/nbastats/game_html.py` does the same for games: the score, the quarters, the box score and the latest games between the teams.
+Games have their own canonical address, but are not in a sitemap. Those with an undecided team get `noindex`.
+Missing profiles and games return 404. `/profiles.xml` lists the player directory, this season's profiles with games and scoring data, and players
 without games this season who have at least two earlier regular seasons and 82 games in them. It is cached until the
 database changes. Others without games this season get `X-Robots-Tag: noindex`. A retired player's page says which
 seasons it covers, because those before the first stored one are missing. Single seasons and custom views of a profile
@@ -546,6 +549,7 @@ failed, incomplete or outdated datasets. It exits with code 1 if the data has er
 | `backend/nbastats/trophies.py` | Downloads championships, MVPs and other honors |
 | `backend/nbastats/periods.py` | Points per quarter, part of the download job |
 | `backend/nbastats/game.py` | Team and player stats of one game |
+| `backend/nbastats/profile_html.py`, `backend/nbastats/game_html.py` | The HTML of profiles and games before scripts run |
 | `backend/nbastats/career.py` | Adds up careers |
 | `backend/nbastats/calc/` | The formulas, without database access. `recent.py` is for the last ten games |
 | `backend/nbastats/api.py` | The API |

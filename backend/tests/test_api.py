@@ -525,6 +525,51 @@ def test_chance_of_winning_before_a_game(get, con, games):
     assert get("/games/g4")["home_chance"] is None
 
 
+def test_game_html(con, games, monkeypatch, tmp_path):
+    shell = tmp_path / "index.html"
+    shell.write_text('<title>TheStatsMerchant</title><div id="root"></div><script src="/assets/test.js"></script>')
+    monkeypatch.setattr(profile_html, "SHELL", shell)
+    client = TestClient(api.app)
+    edit(con, "UPDATE schedule SET HOME_TEAM_NAME = 'A & <B>' WHERE GAME_ID = 'g1'",
+         "ALTER TABLE team_games ADD COLUMN PLUS_MINUS", "ALTER TABLE player_games ADD COLUMN PLUS_MINUS")
+    # The box score of a real game of the made-up league, under the number of a game in the schedule.
+    source, = con.execute("SELECT GAME_ID FROM team_games GROUP BY GAME_ID "
+                          "HAVING SUM(TEAM_ID IN (1, 2)) = 2").fetchone()
+    edit(con, *(f"UPDATE {t} SET GAME_ID = 'g1' WHERE GAME_ID = '{source}'" for t in ("team_games", "player_games")),
+         "UPDATE player_games SET PTS = 47, MIN = 48, PLAYER_NAME = 'O''Neal <i>' "
+         "WHERE GAME_ID = 'g1' AND PLAYER_ID = 101")
+    db.save_slice(con, "game_periods", ["GAME_ID", "TEAM_ID", "PERIOD", "PTS"],
+                  [["g1", t, p, 20 + t] for t in (1, 2) for p in range(1, 7)], S, "All", {})
+    html = client.get("/game/g1").text
+    title = "Team 2 at A &amp; &lt;B&gt;, December 23, 2026"
+    assert f"<title>{title} · TheStatsMerchant</title>" in html and "<B>" not in html and "<i>" not in html
+    assert html.count('rel="canonical"') == 1
+    assert 'rel="canonical" href="https://thestatsmerchant.com/games/g1"' in html and "/assets/test.js" in html
+    assert "Final score: Team 2 102, A &amp; &lt;B&gt; 101." in html
+    assert "Box score of Team 2" in html and ">2OT</th>" in html
+    assert ('<a href="/players/101">O&#x27;Neal &lt;i&gt;</a></th><td class="p-2">48</td>'
+            '<td class="p-2">47</td>') in html
+
+    pages = {i: client.get(f"/game/g{i}") for i in range(2, 8)}  # without box scores, live, scheduled and postponed
+    assert all(r.status_code == 200 and "X-Robots-Tag" not in r.headers for r in pages.values())
+    edit(con, "UPDATE player_games SET PLAYER_NAME = NULL WHERE GAME_ID = 'g1' AND PLAYER_ID = 101")
+    assert '<a href="/players/101"></a>' in client.get("/game/g1").text
+    titles = {re.search("<title>(.*?)</title>", pages[i].text)[1] for i in (2, 4, 5, 6, 7)}  # 3 is on the day of 4
+    assert len(titles) == 5
+    assert "Final score" in pages[2].text and "postponed" in pages[6].text
+    assert not any(words in pages[7].text for words in ("Final score", "Box score of", "postponed", "None"))
+    assert 'href="/games/g1"' in pages[7].text  # the latest game between the two
+
+    edit(con, "UPDATE schedule SET HOME_TEAM_ID = NULL, HOME_TEAM_NAME = NULL, HOME_WINS = NULL, NEUTRAL = 1 "
+              "WHERE GAME_ID = 'g7'")
+    undecided = client.get("/game/g7")
+    assert undecided.status_code == 200 and undecided.headers["X-Robots-Tag"] == "noindex"
+    assert "Team 2 vs. TBD" in undecided.text and "canonical" not in undecided.text and "None" not in undecided.text
+    for unknown in ("nope", "no-pe", "9" * 40):
+        missing = client.get(f"/game/{unknown}")
+        assert missing.status_code == 404 and "text/html" in missing.headers["Content-Type"]
+
+
 def test_unknown_game(get, con, games):
     get("/games/nope", 404)
     get("/games/no.pe", 422)

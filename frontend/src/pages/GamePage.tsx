@@ -180,7 +180,8 @@ function NoStats({ game }: { game: GameDetails }) {
 export function GamePage() {
   const { data, error, retry } = useApi<GameDetails>(`/games/${encodeURIComponent(useParams().id ?? "")}`)
   const saved = useMemo(() => data && [data], [data]), game = useLive(saved)?.[0]
-  usePageTitle(game && `${game.away.name ?? "TBD"} ${game.neutral ? "vs." : "at"} ${game.home.name ?? "TBD"}`)
+  // The American day, as in the title from the server, so that the title is the same for everyone.
+  usePageTitle(game && `${game.away.name ?? "TBD"} ${game.neutral ? "vs." : "at"} ${game.home.name ?? "TBD"}, ${showDay(game.date, { month: "long", day: "numeric", year: "numeric" })}`)
   if (error) return <Failed error={error} retry={retry} missing="There is no game here." />
   if (!game) return <Loading />
   const { away, home } = game, upcoming = game.status !== "final" && game.status !== "postponed" && away.id && home.id
