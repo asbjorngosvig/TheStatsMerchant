@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react"
+import { createHash } from "node:crypto"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { describe, expect, it, vi } from "vitest"
 import { open } from "./site"
@@ -12,6 +13,8 @@ type Entry = { by: string; license: string; license_url: string | null; page: st
 const FOLDER = "public/photos/", MAX_BYTES = 60_000
 const photos = Object.entries(JSON.parse(readFileSync("src/lib/photos.json", "utf8")) as Record<string, Entry>)
 const files = readdirSync(FOLDER)
+const flagg = "1642843"
+const commons = photos.filter(([id]) => id !== flagg)
 
 describe("the photos of players", () => {
   it("each have a file, and each file is used", () => {
@@ -23,15 +26,23 @@ describe("the photos of players", () => {
     expect(photos.filter(([id, p]) => !/^\d+$/.test(id) || !p.by.trim() || /[<>\n]|https?:|&\w+;/.test(p.by))).toEqual([])
   })
 
-  it("come from Wikimedia Commons", () => {
-    expect(photos.filter(([, p]) => !p.page.startsWith("https://commons.wikimedia.org/wiki/File:"))).toEqual([])
+  it("limit the Instagram exception to the supplied Cooper Flagg crop and disclose its license status", () => {
+    expect(photos.find(([id]) => id === flagg)?.[1]).toEqual({
+      by: "via @instagram", page: "https://www.instagram.com/p/C140dNSRY44/", license: "license unverified", license_url: null,
+    })
+    expect(createHash("sha256").update(readFileSync(`${FOLDER}${flagg}.webp`)).digest("hex"))
+      .toBe("520c60f646a6aab09bef65f58b1484cbb363e0003c683ceff5c9d5289a267750")
   })
 
-  it("have a license that allows this use, with a link to it if it asks for credit", () => {
+  it("otherwise come from Wikimedia Commons", () => {
+    expect(commons.filter(([, p]) => !p.page.startsWith("https://commons.wikimedia.org/wiki/File:"))).toEqual([])
+  })
+
+  it("have a free license for every Commons photo, with a link if it asks for credit", () => {
     const allowed = (p: Entry) => /^(Public domain|CC0)$/.test(p.license)
       || (/^CC BY(-SA)? [1-4]\.\d( [a-z]{2})?$/.test(p.license) && /^https:\/\/creativecommons\.org\/licenses\/by(-sa)?\/\d/.test(p.license_url ?? "")
         && p.license.includes("-SA") === p.license_url!.includes("/by-sa/"))
-    expect(photos.filter(([, p]) => !allowed(p))).toEqual([])
+    expect(commons.filter(([, p]) => !allowed(p))).toEqual([])
   })
 
   it("are small webp pictures of 400 x 440", () => {
