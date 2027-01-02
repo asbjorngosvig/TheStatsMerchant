@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the quick checks before anything is pushed. GitHub runs all of them. Enable with: git config core.hooksPath .githooks
+# Runs the quick checks before anything is pushed. GitHub runs every part that the change can affect, see backend/plan.py. Enable with: git config core.hooksPath .githooks
 top=$(git rev-parse --show-toplevel)
 main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 for py in "$top/backend/.venv/Scripts/python.exe" "$top/backend/.venv/bin/python" \

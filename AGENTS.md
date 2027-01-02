@@ -19,7 +19,8 @@ and how everything works.
 - The Python environment is shared: `backend/.venv` in the main folder. Each worktree needs its own `npm ci` in
   `frontend/`. Remove a worktree that you made when its branch is merged, but never one that somebody else made.
 - Others may push to `main` while you work. Before you merge, fetch, and merge `origin/main` into your branch if it has
-  moved. The tests must have passed on GitHub for exactly the files that end up on `main`.
+  moved. The tests must have passed on GitHub for exactly the files that end up on `main`. Then they
+  are not run again there.
 - Only one download from NBA.com at a time, across all tools. The same goes for heavy test runs.
 - Never use a plain `git stash`, because all worktrees share the stash. Commit on your branch instead.
 - Stop only programs that you started yourself.

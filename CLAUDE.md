@@ -8,19 +8,20 @@ Every task, however small:
 
 1. Branch from an up-to-date `main`: `feature/<name>`, `fix/<name>` or `chore/<name>`.
 2. Do the work, with tests, update `README.md` (see below), and commit it on the branch.
-3. Run the tests for what changed and push the branch. The pre-push hook runs the quick checks
-   (`check.py quick`), and GitHub Actions runs all of them. Never bypass them (`--no-verify`, skipped tests, lower
-   thresholds) to get a change through.
+3. Push the branch, and run the tests for what changed while GitHub checks it. The pre-push hook runs the quick checks
+   (`check.py quick`), and GitHub Actions runs every part that the change can affect (`backend/plan.py`). Never bypass
+   them (`--no-verify`, skipped tests, lower thresholds) to get a change through.
 4. Have a QA reviewer follow `.claude/agents/qa.md` on the committed branch. Give it the
    task description, not a sales pitch.
    QA is for changes that need it, and the main session decides which: normally data,
    ratings, API, larger features and anything risky. Small changes skip steps 4 and 5.
 5. On `CHANGES REQUESTED`, fix the blockers, commit, and have QA review again.
-6. On `APPROVED` (or without QA for a small change) and with CI green for that commit,
-   merge into `main` with `git merge --no-ff`, push `main`, and check that CI is green there too. New commits
+6. On `APPROVED` (or without QA for a small change), with your own tests done and CI green for that commit,
+   merge into `main` with `git merge --no-ff`, push `main`, and check that CI is green there too. If `main` has moved,
+   merge it into the branch first: CI on `main` takes seconds when the files are exactly those that passed. New commits
    after an approval need a new review, except small fixes of points that QA itself raised, with a test.
 
-To save time: QA starts while CI runs, not after it. Finished branches that are ready at about the same time are merged
+To save time: your own tests and QA run while CI does, not before or after it. Finished branches that are ready at about the same time are merged
 into one branch, which is checked and merged as one. Nobody waits for CI on `main` before starting on something else.
 
 ## Tests
@@ -34,6 +35,8 @@ into one branch, which is checked and merged as one. Nobody waits for CI on `mai
 - `check.py` covers the backend, the website (lint, types, tests, build) and the finished site in a
   real browser. New pages are added to `PAGES` in `frontend/browser/check.ts`. New parts of the
   project add their checks to `check.py` and to CI in the same change.
+- A file that some check cannot be affected by may get a rule in `backend/plan.py`. Without one, everything runs. When a
+  test begins to read files from another part of the project, look at the rules again.
 
 Never force-push or commit straight to `main`.
 
@@ -55,3 +58,4 @@ Run only one heavy test suite at a time.
 - Never the real team logos, or drawings that copy them. Our own drawings are in `frontend/public/logos/`.
 - Player photos only with a free license (public domain, CC0, CC BY or CC BY-SA) from Wikimedia Commons, stored in
   `frontend/public/photos/`, always with the photographer and license shown on the page. Never from NBA.com or agencies.
+  The only exception is the existing Cooper Flagg Montverde crop documented in README.md. Replacements follow the usual rule.
