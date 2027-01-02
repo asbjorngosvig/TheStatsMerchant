@@ -857,8 +857,11 @@ def known(season: Season, table: str, key: str, column: str) -> dict[int, object
 answer_limit = answers.Limit()
 
 
-def pairs_of(season: Season, number: int) -> list[tuple[int, int]]:
-    return season.cached(f"pairs {number}", "calc_player", lambda: pairs.choose(season.table("calc_player"), number))
+def pairs_of(season: Season, number: int) -> dict[tuple[int, int], tuple[str, ...]]:
+    def load():
+        ranked = qualifier(season, KINDS["players"])
+        return pairs.choose(season.table("calc_player"), number, lambda p, stat: ranked(p["PLAYER_ID"], stat))
+    return season.cached(f"pairs {number}", "calc_player", load)
 
 
 def this_season(database: OpenDatabase) -> Season:
@@ -871,10 +874,11 @@ ThisSeason = Annotated[Season, Depends(this_season)]
 @app.get("/api/pairs")
 def pairs_to_pick(season: ThisSeason):
     """Pairs of players who are hard to choose between, the same for everyone and in the same order, with the stats to
-    compare. The list changes every second Monday."""
+    compare. `stats` has the two that are only shown for some pairs, by the ids of the pair with the smaller one first,
+    as in "1-2". The list changes every second Monday."""
     chosen = pairs_of(season, pairs.period())
     used = {id for pair in chosen for id in pair}
-    return season.answer(pairs=chosen, players=[
+    return season.answer(pairs=list(chosen), stats={f"{a}-{b}": stats for (a, b), stats in chosen.items()}, players=[
         {"id": p["PLAYER_ID"], "name": p["PLAYER_NAME"], "team_id": p["TEAM_ID"], "team": p["TEAM_ABBREVIATION"],
          **{c: p[c] for c in (*pairs.STATS, pairs.RATING)}}
         for p in season.table("calc_player") if p["PLAYER_ID"] in used])
@@ -884,6 +888,8 @@ class Answer(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     pair: Annotated[list[Annotated[int, Field(ge=1, le=MAX_ID)]], Field(min_length=2, max_length=2)]
     choice: int | None = None
+    # The two changing stats that were shown. A page from before there were any shows the usual ones and sends nothing.
+    stats: Annotated[list[str], Field(min_length=2, max_length=2)] = list(pairs.USUAL)
 
 
 async def sent_answer(request: Request) -> Answer:
@@ -906,17 +912,21 @@ async def sent_answer(request: Request) -> Answer:
 def pick(request: Request, answer: Annotated[Answer, Depends(sent_answer)], season: ThisSeason):
     """Counts an answer, and tells how many picked each of the two. Without `choice` it only tells.
 
-    Only the total is saved. `counted` is false when the same address has answered this pair, or very many, in the last
-    hour. Someone who opened the page before the list changed can still answer the pairs of the one before."""
+    Only the total is saved, apart for each two `stats` that were shown. `counted` is false when the same address has
+    answered this pair, or very many, in the last hour.
+    Someone who opened the page before the list changed can still answer the pairs of the one before."""
     pair, now = tuple(sorted(answer.pair)), pairs.period()
     if not any(pair in pairs_of(season, number) for number in (now, now - 1)):
         raise HTTPException(404, "Not one of the pairs")
     if answer.choice is not None and answer.choice not in pair:
         raise HTTPException(422, "The choice is not one of the pair")
+    stats = tuple(answer.stats)
+    if not all(stat in some for stat, some in zip(stats, pairs.CHANGING, strict=True)):
+        raise HTTPException(422, "Not the stats of a pair")
     who = answers.visitor(request.headers.get("x-visitor") or (request.client and request.client.host))
     counted = answer.choice is not None and answer_limit.take(
-        who, pair, lambda: answers.add(season.season, pair, answer.choice))
-    return JSONResponse({"counted": counted, "answers": answers.totals(season.season, pair)},
+        who, pair, lambda: answers.add(season.season, pair, stats, answer.choice))
+    return JSONResponse({"counted": counted, "answers": answers.totals(season.season, pair, stats)},
                         headers={"Cache-Control": "no-store"})
 
 

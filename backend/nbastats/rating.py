@@ -2,7 +2,7 @@
 
 No single stat sees everything, so several are combined. Each is first turned into the distance
 from the average, in standard deviations, so that they can be added. This is the project's own method:
-the parts are well known, but the weights are a judgement. They are explained in README.md.
+the parts are well known, but the weights are a judgement. They are explained in docs/statistics.md.
 """
 import math
 from collections import defaultdict

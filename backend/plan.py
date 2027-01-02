@@ -15,7 +15,7 @@ import urllib.request
 from fnmatch import fnmatchcase
 
 PARTS = ("backend", "shared", "website", "containers", "browser")
-# `shared` has the few backend tests that read the website, its tests or the README. They are part of `backend` too.
+# `shared` has the few backend tests that read the website, its tests, the README or docs/. `backend` has them too.
 EVERYTHING = frozenset(PARTS) - {"shared"}
 # The first match counts, and * also matches folders. A file that is not here, such as all code of the backend, needs
 # everything. test_plan.py fails when a test begins to read files that it did not read before.
@@ -23,7 +23,8 @@ RULES = [
     ("frontend/src/lib/leaderboards.json", EVERYTHING),  # the API reads it
     ("frontend/src/test/groups.json", EVERYTHING),  # the made-up league reads it
     ("README.md", {"shared"}),
-    ("CLAUDE.md", set()),
+    ("docs/*", {"shared"}),  # also checks the links, such as the one to CLAUDE.md
+    ("CLAUDE.md", {"shared"}),
     ("AGENTS.md", set()),
     (".claude/agents/*.md", set()),
     ("reports/*.md", set()),

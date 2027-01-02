@@ -1,14 +1,27 @@
 import type { Row } from "./api"
-import { HEADLINE } from "./profile"
+import { perGame } from "./profile"
+import { CATEGORIES, columnOf, columnsOf } from "./stats"
 
-/** What is shown about both players. The API sends these, see backend/nbastats/pairs.py. */
-export const PICK_STATS = ["PTS", "REB", "AST", "TS_PCT", "STOCKS", "BPM"].map((stat) => HEADLINE.players.find((c) => c.stat === stat)!)
+const columns = (stats: string[]) => stats.map((stat) => columnOf("players", stat))
+const ALWAYS = columns(["PTS", "REB", "AST", "STOCKS"]), USUAL = columns(["TS_PCT", "BPM"])
 export const PICK_PATH = "/pairs"
 
 /** The same pairs in the same order for everyone, so that the first ones quickly get answers from others. */
-export type Pairs = { season: string; pairs: [number, number][]; players: Row[] }
+export type Pairs = {
+  season: string; pairs: [number, number][]; players: Row[]
+  /** The two stats that change from pair to pair, by the name of the pair. An older API does not send them. */
+  stats?: Record<string, string[]>
+}
 export type Pair = [Row, Row]
 export const pairName = ([a, b]: Pair) => [a.id, b.id].sort((x, y) => x - y).join("-")
+
+/** What is shown about both players: four stats always, and two that the API chooses, see backend/nbastats/pairs.py.
+ * During a deployment it may be of another version, so without two that are known here the usual ones are shown. */
+export function statsOf({ stats }: Pairs, pair: Pair) {
+  const all = CATEGORIES.players.flatMap(columnsOf).filter((c) => c.group === "calculated")
+  const two = (stats?.[pairName(pair)] ?? []).flatMap((name) => all.find((c) => perGame(c) === name) ?? [])
+  return [...ALWAYS, ...(two.length === 2 ? two : USUAL)]
+}
 
 /** The first pair that was not seen before, if possible without the players of the last one, on random sides. When all are seen, the one from longest ago. */
 export function nextPair({ pairs, players }: Pairs, seen: string[], random = Math.random): Pair | null {
@@ -25,10 +38,12 @@ export type Answers = Record<string, number>
 export type Split = { answers: Answers; counted: boolean }
 
 /** Saves an answer and gets those of everyone. Without a choice it only gets them. The game goes on without them if it fails. */
-export async function sendAnswer(pair: Pair, choice?: Row): Promise<Split | null> {
+export async function sendAnswer(data: Pairs, pair: Pair, choice?: Row): Promise<Split | null> {
+  // Answers are counted apart for each two stats. An older API knows only the usual ones, and refuses to be told.
+  const stats = data.stats && { stats: statsOf(data, pair).slice(ALWAYS.length).map(perGame) }
   try {
     const answer = await fetch("/api/pairs/answers", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, // also when the visitor leaves
-      signal: AbortSignal.timeout(10_000), body: JSON.stringify({ pair: pair.map((p) => p.id), choice: choice?.id ?? null }) })
+      signal: AbortSignal.timeout(10_000), body: JSON.stringify({ pair: pair.map((p) => p.id), choice: choice?.id ?? null, ...stats }) })
     return answer.ok ? await answer.json() : null
   } catch { return null }
 }

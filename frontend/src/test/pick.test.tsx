@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Row } from "../lib/api"
-import { addResult, forgetResults, nextPair, readResults, type Pair, type Pairs } from "../lib/pick"
+import { addResult, forgetResults, nextPair, readResults, statsOf, type Pair, type Pairs } from "../lib/pick"
 import { address, fake, open } from "./site"
 
 const player = (id: number, RATING: number, changes: object = {}): Row => ({ id, name: `Name${id} Last${id}`, team_id: 1, team: "BOS", RATING,
@@ -60,6 +60,42 @@ it.each(["", "{", "null", "7", "[]", '{"rounds":1}', '{"rounds":1.5,"seen":[]}',
     expect(JSON.parse(localStorage.getItem("pick-a-player")!).rounds).toBe(1)
   })
 
+const rows = () => within(screen.getByRole("table")).getAllByRole("rowheader").map((h) => h.textContent)
+const FOUR = ["PTS", "REB", "AST", "STOCKS"]
+
+it("always shows the same four stats, and the two that the API chose for the pair", async () => {
+  const more = { FG3_PCT: 0.4, TOV_PG: 2.25, EFG_PCT: 0.55, USG_PCT: 31.5 }
+  fake.replies["/api/pairs"] = { ...list([[1, 2], [3, 4]], ...[1, 2, 3, 4].map((id) => player(id, 60, more))), stats: { "1-2": ["FG3_PCT", "TOV_PG"], "3-4": ["EFG_PCT", "USG_PCT"] } }
+  await start()
+  expect(rows()).toEqual([...FOUR, "3P%", "TOV"])
+  expect(numbers().slice(-4)).toEqual(["40.0", "40.0", "2.3", "2.3"])
+  await userEvent.click(within(screen.getByRole("rowheader", { name: "TOV" })).getByRole("button"))
+  expect(screen.getByRole("dialog").textContent).toContain("Lower is better")
+  expect(screen.getByRole("dialog").textContent).not.toMatch(/\dth|Average/)
+  await userEvent.keyboard("{Escape}")
+  await pick(2)
+  expect(fake.sent).toEqual([{ pair: expect.arrayContaining([1, 2]), choice: 2, stats: ["FG3_PCT", "TOV_PG"] }]) // so that it is counted with those who saw the same
+  expect(rows()).toEqual([...FOUR, "3P%", "TOV"])
+  await userEvent.click(screen.getByRole("button", { name: "Next pair" }))
+  expect(rows()).toEqual([...FOUR, "eFG%", "USG%"])
+  expect(numbers().slice(-4)).toEqual(["55.0", "55.0", "31.5", "31.5"])
+})
+
+it("knows every stat that the API can choose", () => {
+  const pair: Pair = [player(2, 60), player(1, 64)] // on either side
+  const shown = (...two: string[]) => statsOf({ ...list([[1, 2]], ...pair), stats: { "1-2": two } }, pair).slice(4).map((c) => c.label)
+  expect([shown("TS_PCT", "BPM"), shown("EFG_PCT", "PER"), shown("FG3_PCT", "WS_PER48"), shown("FT_PCT", "USG_PCT"), shown("FT_PCT", "TOV_PG")])
+    .toEqual([["TS%", "BPM"], ["eFG%", "PER"], ["3P%", "WS/48"], ["FT%", "USG%"], ["FT%", "TOV"]])
+})
+
+it.each<[string, Pairs["stats"]]>([["no stats", undefined], ["none for the pair", { "3-4": ["FT_PCT", "PER"] }], ["one it does not know", { "1-2": ["FT_PCT", "NEW_STAT"] }], ["too few", { "1-2": ["FT_PCT"] }]])(
+  "shows the usual two when an API of another version sends %s", async (_, stats) => {
+    fake.replies["/api/pairs"] = { ...list([[1, 2]], player(1, 60), player(2, 64)), stats }
+    await start()
+    expect(rows()).toEqual([...FOUR, "TS%", "BPM"])
+    expect(numbers().slice(-4)).toEqual(["60.0", "60.0", "−1.5", "−1.5"])
+  })
+
 const numbers = () => within(screen.getByRole("table")).getAllByRole("cell").map((c) => c.textContent)
 const start = async () => { open("/pick-a-player"); await screen.findByRole("button", { name: "Player A" }) }
 /** Picks this player, on whichever side. More points means a higher id here. */
@@ -78,9 +114,9 @@ it("hides who the players are and what others picked until one is picked", async
   expect(fake.sent).toEqual([])
   expect(page.querySelectorAll("a, img, .font-bold[style], .text-good, .text-bad")).toHaveLength(0)
   expect(within(screen.getByRole("table")).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Player A", "Stat", "Player B"])
-  expect(within(screen.getByRole("table")).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["PTS", "REB", "AST", "TS%", "STOCKS", "BPM"])
+  expect(within(screen.getByRole("table")).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["PTS", "REB", "AST", "STOCKS", "TS%", "BPM"])
   const first = numbers()[0] === "27.3" ? 0 : 1 // on a random side
-  expect(numbers().filter((_, i) => i % 2 === first)).toEqual(["27.3", "8.0", "4.0", "60.0", "1.0", "−1.5"])
+  expect(numbers().filter((_, i) => i % 2 === first)).toEqual(["27.3", "8.0", "4.0", "1.0", "60.0", "−1.5"])
   const looks = within(screen.getByRole("table")).getAllByRole("cell").map((c) => [c.innerHTML.includes("<"), c.getAttribute("style")])
   expect(new Set(looks.map(String)).size).toBe(1) // nothing is marked as best
 

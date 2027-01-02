@@ -11,7 +11,7 @@ from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
-from . import db
+from . import db, pairs
 
 
 def path() -> Path:
@@ -20,30 +20,48 @@ def path() -> Path:
                 Path(os.environ.get("NBA_DB", db.DEFAULT_PATH)).resolve().with_name("answers.sqlite"))
 
 
+def tables(con: sqlite3.Connection) -> set[str]:
+    return {name for name, in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+
+
 def connect() -> sqlite3.Connection:
+    """Answers are counted apart for each set of stats, because they can change for a pair when new data comes."""
     con = sqlite3.connect(path(), timeout=0.5)
-    con.execute("""CREATE TABLE IF NOT EXISTS answers (
-        season TEXT NOT NULL, first INTEGER NOT NULL, second INTEGER NOT NULL,
-        picked_first INTEGER NOT NULL DEFAULT 0 CHECK (picked_first >= 0),
-        picked_second INTEGER NOT NULL DEFAULT 0 CHECK (picked_second >= 0),
-        PRIMARY KEY (season, first, second), CHECK (first < second)) WITHOUT ROWID""")
+    try:
+        if "picks" not in tables(con):
+            con.execute("BEGIN IMMEDIATE")
+            if "picks" not in tables(con):  # another program may have made it meanwhile
+                con.execute("""CREATE TABLE picks (
+                    season TEXT NOT NULL, first INTEGER NOT NULL, second INTEGER NOT NULL, stats TEXT NOT NULL,
+                    picked_first INTEGER NOT NULL DEFAULT 0 CHECK (picked_first >= 0),
+                    picked_second INTEGER NOT NULL DEFAULT 0 CHECK (picked_second >= 0),
+                    PRIMARY KEY (season, first, second, stats), CHECK (first < second)) WITHOUT ROWID""")
+                if "answers" in tables(con):  # until January 2027, when every pair was shown with the usual stats
+                    con.execute("""INSERT INTO picks SELECT season, first, second, ?, picked_first, picked_second
+                                   FROM answers""", (",".join(pairs.USUAL),))
+            con.commit()
+    except sqlite3.Error:
+        con.close()
+        raise
     return con
 
 
-def totals(season: str, pair: tuple[int, int]) -> dict[int, int]:
+def totals(season: str, pair: tuple[int, int], stats: tuple[str, ...]) -> dict[int, int]:
     with closing(connect()) as con:
-        found = con.execute("SELECT picked_first, picked_second FROM answers WHERE (season, first, second) = (?, ?, ?)",
-                            (season, *pair)).fetchone()
+        found = con.execute("""SELECT picked_first, picked_second FROM picks
+                               WHERE (season, first, second, stats) = (?, ?, ?, ?)""",
+                            (season, *pair, ",".join(stats))).fetchone()
     return dict(zip(pair, found or (0, 0), strict=True))
 
 
-def add(season: str, pair: tuple[int, int], choice: int):
+def add(season: str, pair: tuple[int, int], stats: tuple[str, ...], choice: int):
     """In one statement, so that simultaneous answers all count."""
     first = int(choice == pair[0])
     with closing(connect()) as con, con:
-        con.execute("""INSERT INTO answers VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET
+        con.execute("""INSERT INTO picks VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET
                        picked_first = picked_first + excluded.picked_first,
-                       picked_second = picked_second + excluded.picked_second""", (season, *pair, first, 1 - first))
+                       picked_second = picked_second + excluded.picked_second""",
+                    (season, *pair, ",".join(stats), first, 1 - first))
 
 
 def visitor(address: str | None) -> str | None:
