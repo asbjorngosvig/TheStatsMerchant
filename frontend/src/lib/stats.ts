@@ -31,12 +31,6 @@ const from = (group: string) => (stat: string, label: string, title: string, for
 const PTS = box("PTS", "PTS", "Points scored")
 /** Not in the tables, which show both parts. Only at the top of a player's page. */
 export const STOCKS = box("STOCKS", "STOCKS", "Steals plus blocks")
-const RATING = col("RATING", "RTG", "Overall, from 0 to 100. Combines net rating, record and the last ten games", "whole")
-const RATINGS = [
-  col("RATING", "RTG", "Overall, from 0 to 100. Combines the offense and defense ratings", "whole"),
-  col("OFFENSE_RATING", "OFF", "From 0 to 100. Combines scoring, efficiency, assists, OBPM, OWS and on/off", "whole"),
-  col("DEFENSE_RATING", "DEF", "From 0 to 100. Combines defended shots, DBPM, DWS and points allowed on/off", "whole"),
-]
 const TS = col("TS_PCT", "TS%", "Shooting efficiency on twos, threes and free throws combined", "share")
 const EFG = col("EFG_PCT", "eFG%", "Field goal percentage, with threes worth 1.5 times as much", "share")
 const FG = col("FG_PCT", "FG%", "Share of shots that go in", "share")
@@ -110,8 +104,7 @@ const defenseTracking: Section[] = [
 
 export const CATEGORIES: Record<Kind, Category[]> = {
   players: [
-    { id: "overview", name: "Overview", sort: "RATING", sections: [
-      { name: "Ratings", columns: RATINGS },
+    { id: "overview", name: "Overview", sort: "PTS", sections: [
       { name: "Playing time", columns: [GP, MIN] },
       { name: "Box score", columns: [PTS, box("REB", "REB", "Missed shots grabbed, on offense and defense"), box("AST", "AST", "Passes that led directly to a basket"),
         box("STL", "STL", "Balls taken from an opponent"), box("BLK", "BLK", "Opponents' shots blocked"), box("TOV", "TOV", "Times the ball was lost to the other team", { low: true })] },
@@ -165,7 +158,6 @@ export const CATEGORIES: Record<Kind, Category[]> = {
   ],
   teams: [
     { id: "overview", name: "Overview", sort: "W_PCT", sections: [
-      { name: "Overall", columns: [RATING] },
       { name: "Record", columns: [col("W", "W", "Games won", "whole"), col("L", "L", "Games lost", "whole", { low: true }),
         col("W_PCT", "W%", "Share of games won", "fraction")] },
       { name: "Per 100 possessions", columns: [col("NETRTG", "NET", "Point differential per 100 possessions", "signed"),

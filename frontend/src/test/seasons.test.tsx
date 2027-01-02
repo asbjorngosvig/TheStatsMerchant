@@ -52,10 +52,11 @@ it("has Real 3P% in this season and earlier ones, but not for ten games", async 
   }
 })
 
-it("has teams with a rating in an earlier season, and no award filter for players", async () => {
+it("shows team net rating in an earlier season, and no award filter for players", async () => {
   open("/teams?season=2025-26")
   await waitFor(() => expect(names()).toEqual(["Team 1"]))
-  expect(screen.getByRole("columnheader", { name: "Tier" })).toBeTruthy()
+  expect(screen.queryByRole("columnheader", { name: "Tier" })).toBeNull()
+  expect(cells(/Team 1/)).toContain("+1.5")
   await userEvent.click(screen.getByRole("link", { name: "Players" }))
   await waitFor(() => expect(names()).toEqual(["Old Timer"]))
   expect(address).toBe("/players?season=2025-26")

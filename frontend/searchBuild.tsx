@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { StaticRouter } from "react-router"
 import { GlossaryPage } from "./src/pages/GlossaryPage"
 import { PrivacyPage } from "./src/pages/PrivacyPage"
-import { RatingsPage } from "./src/pages/RatingsPage"
 import { Header } from "./src/components/Header"
 import { HomePage } from "./src/pages/HomePage"
 import { LeaderLinks } from "./src/components/LeaderLinks"
@@ -31,11 +30,11 @@ export function buildSearch(dir: string) {
       <div aria-hidden="true" className="h-[92px] border-b border-line box-content" />
       <main className="wrap pt-5 pb-16">
         {path === "/" ? <HomePage /> : path === "/glossary" ? <GlossaryPage /> :
-          path === "/ratings" ? <RatingsPage /> : path === "/privacy" ? <PrivacyPage /> : <h1>{name}</h1>}
+          path === "/privacy" ? <PrivacyPage /> : <h1>{name}</h1>}
         {path.startsWith("/leaders/") && <LeaderLinks kind={path === "/leaders/players" ? "players" : "teams"} className="panel mt-5 p-4" />}
         <nav className="mt-5 flex flex-wrap gap-4">
           {path === "/players" && <a href={DIRECTORY}>NBA player directory</a>}
-          {["/leaders/players", "/leaders/teams", "/compare/players", "/compare/teams", "/glossary", "/ratings"]
+          {["/leaders/players", "/leaders/teams", "/compare/players", "/compare/teams", "/glossary"]
             .map(url => url !== path && <a key={url} href={url}>{pages.get(url)![0]}</a>)}
         </nav>
       </main>

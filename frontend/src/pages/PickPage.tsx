@@ -4,34 +4,28 @@ import { Failed, Loading, Page } from "../components/Page"
 import type { Photo } from "../components/ProfileCard"
 import { StatName, useStatGroup } from "../components/StatName"
 import { TeamLogo, TeamMark } from "../components/TeamMark"
-import { TierBadge } from "../components/Tier"
 import { useApi, type Row } from "../lib/api"
 import { explain, explainNumbers } from "../lib/explain"
 import { format } from "../lib/format"
 import PHOTOS from "../lib/photos.json"
-import { addResult, nextPair, pairName, PICK_PATH, PICK_STATS, preferred, readResults, sendAnswer, type Pair, type Pairs, type Results, type Split } from "../lib/pick"
+import { addResult, nextPair, pairName, PICK_PATH, PICK_STATS, readResults, sendAnswer, type Pair, type Pairs, type Results, type Split } from "../lib/pick"
 import { perGame } from "../lib/profile"
 import { teamColor } from "../lib/teams"
-import { RATING } from "../lib/tiers"
 
 const photoOf = (player: Row) => (PHOTOS as Record<string, Omit<Photo, "src">>)[player.id]
-const ratingOf = (player: Row) => player[RATING] as number
 const CARD = "panel min-w-0 overflow-hidden"
 
-/** Who it was: photo, name, team and rating. */
-function Revealed({ player, picked, best }: { player: Row; picked: boolean; best: boolean }) {
+/** Who it was: photo, name and team. */
+function Revealed({ player, picked }: { player: Row; picked: boolean }) {
   return (
-    <section aria-label={player.name} className={`${CARD} relative flex max-sm:flex-col ${best ? "border-accent! ring-1 ring-accent" : ""}`}
+    <section aria-label={player.name} className={`${CARD} relative flex max-sm:flex-col ${picked ? "border-accent! ring-1 ring-accent" : ""}`}
       style={{ backgroundImage: `linear-gradient(110deg, color-mix(in oklab, ${teamColor(player.team)} 34%, transparent), transparent 85%)` }}>
       <div aria-hidden className="flex h-[92px] shrink-0 items-center justify-center overflow-hidden sm:h-full sm:w-[36%] sm:max-w-[150px]">
         {photoOf(player) ? <img src={`/photos/${player.id}.webp`} alt="" width={400} height={440} className="size-full object-cover object-[42%_20%]" /> : <TeamLogo team={player.team} className="size-16 sm:size-18" />}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 px-3 py-2 sm:px-5">
         <NameLink kind="players" id={player.id} className="line-clamp-2 text-[15px] leading-tight sm:text-[20px]">{player.name}</NameLink>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-2">
-          <span className="flex items-center gap-2"><TierBadge rating={ratingOf(player)} /><strong className="text-[22px] leading-none tabular-nums sm:text-[26px]">{Math.round(ratingOf(player))}</strong></span>
-          {player.team && <TeamMark team={player.team} id={player.team_id} />}
-        </div>
+        {player.team && <TeamMark team={player.team} id={player.team_id} />}
       </div>
       {picked && <span className="absolute top-2 left-2 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-bold text-on-accent">Your pick</span>}
     </section>
@@ -73,13 +67,12 @@ function Game({ data, onResult }: { data: Pairs; onResult: (results: Results) =>
   }, [pair, picked])
   if (!pair) return <p className="py-16 text-center text-soft">Too few players have played enough for this. Come back after some more games.</p>
 
-  const best = preferred(pair), [high, low] = [pair[best], pair[1 - best]].map((p) => Math.round(ratingOf(p)))
   const known = picked !== null, names = known ? pair.map((p) => p.name) : ["Player A", "Player B"]
   const pick = (i: number) => {
     started.current = true
     setPicked(i)
     const of = pairName(pair), before = readResults().seen.includes(of) // answered in another tab, or long ago when all pairs are played
-    onResult(addResult(pair, i === best)) // first, so that a reload does not count twice
+    onResult(addResult(pair)) // first, so that a reload does not count twice
     void sendAnswer(pair, before ? undefined : pair[i]).then((split) => setSplits((all) => ({ ...all, [of]: split })))
   }
   const next = () => {
@@ -91,14 +84,14 @@ function Game({ data, onResult }: { data: Pairs; onResult: (results: Results) =>
     <div className="mx-auto max-w-[860px]">
       <div className="mb-3 flex min-h-12 items-center justify-between gap-4">
         <h2 ref={heading} tabIndex={-1} className="text-[18px]! leading-snug outline-none sm:text-[20px]!">
-          {!known ? "Who is better?" : picked === best ? `Our rating agrees, ${high} to ${low}` : `Our rating prefers ${pair[best].name}, ${high} to ${low}`}
+          {known ? `You picked ${pair[picked].name}` : "Who is better?"}
         </h2>
         {known && <button className="flex h-10 shrink-0 items-center rounded-full bg-accent px-6 font-bold text-on-accent hover:brightness-110 max-sm:px-5" onClick={next}>Next pair</button>}
       </div>
       {/* As high before the choice as after it, so that the numbers below stay where they are. */}
       <div className="mb-3 flex h-[230px] flex-col gap-3 sm:h-[218px]">
         <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-1 gap-3 sm:gap-4">
-          {pair.map((player, i) => known ? <Revealed key={i} player={player} picked={i === picked} best={i === best} /> : (
+          {pair.map((player, i) => known ? <Revealed key={i} player={player} picked={i === picked} /> : (
             <button key={i} onClick={() => pick(i)} className={`${CARD} group flex flex-col items-center justify-center gap-3 hover:border-accent! sm:gap-4`}>
               <span aria-hidden className="text-[60px] leading-none font-black text-soft sm:text-[72px] group-hover:text-ink">?</span>
               <span className="flex h-10 items-center rounded-full bg-accent px-6 font-bold text-on-accent group-hover:brightness-110">{names[i]}</span>
@@ -140,17 +133,13 @@ function Game({ data, onResult }: { data: Pairs; onResult: (results: Results) =>
   )
 }
 
-/** Two players without their names. The visitor picks the better one, and then sees who they are, and what our rating and the others say. */
+/** After a pick, show both players and how others voted. */
 export default function PickPage() {
   const { data, error, retry } = useApi<Pairs>(PICK_PATH)
-  const [{ rounds, agreed }, setResults] = useState(readResults)
+  const [{ rounds }, setResults] = useState(readResults)
   return (
     <Page title="Pick a player" feature={rounds > 0 && (
-      <p className="-my-2 text-right leading-tight">
-        <strong className="block text-[22px] leading-none tabular-nums sm:text-[26px]">{agreed} of {rounds}</strong>
-        {/* Beside the title on phones too, so that nothing moves when it appears. */}
-        <span className="text-[13px] text-soft">agreed with <span className="max-sm:hidden">our rating</span><span className="sm:hidden">us</span></span>
-      </p>)}>
+      <p className="font-bold tabular-nums">{rounds} {rounds === 1 ? "pick" : "picks"}</p>)}>
       {error ? <Failed error={error} retry={retry} missing="There are no players to compare yet." /> : !data ? <Loading /> : <Game data={data} onResult={setResults} />}
     </Page>
   )

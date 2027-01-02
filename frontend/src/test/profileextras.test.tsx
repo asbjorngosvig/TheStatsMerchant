@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { expect, it } from "vitest"
 import { ProfileSchema } from "../components/ProfileExtras"
-import { go, open } from "./site"
+import { fake, go, open, stat } from "./site"
 
 const schemas = () => [...document.querySelectorAll('script[data-schema="profile"]')].map((e) => JSON.parse(e.textContent!) as unknown)
 const links = async () => within(await screen.findByRole("navigation", { name: "League leaders" })).getAllByRole("link").map((a) => a.getAttribute("href"))
@@ -20,6 +20,18 @@ it("tells who the page is about, one at a time, and nothing on other pages", asy
   expect(schemas()).toEqual([])
   await act(() => go("/players/11")) // from the leaders to a profile
   await waitFor(() => expect(schemas()).toEqual([player]))
+})
+
+it("keeps per-possession stats and league places without showing a custom team rating", async () => {
+  fake.replies["/api/teams/1"] = { id: 1, name: "Team 1", team: "T1", standing: null,
+    stats: { RATING: stat(93, 99), ORTG: stat(116, 100), DRTG: { ...stat(110, 97), rank: 2 }, NETRTG: stat(6, 100) } }
+  open("/teams/1")
+  const card = (await screen.findByRole("heading", { name: "Team 1", level: 1 })).closest("header")!
+  expect(card.textContent).toContain("Offense1stDefense2nd")
+  expect(card.textContent).not.toMatch(/Rating|93/)
+  const overall = within(screen.getByRole("heading", { name: "Overall" }).closest("section")!)
+  expect(overall.getAllByRole("listitem").slice(0, 3).map((li) => li.children[0].textContent)).toEqual(["ORTG", "DRTG", "NET"])
+  expect(overall.queryByText("93")).toBeNull()
 })
 
 it("has none for another season, an unknown player or before the name is known", async () => {

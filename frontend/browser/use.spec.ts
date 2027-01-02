@@ -270,6 +270,8 @@ test("the filters of the players open and fit on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto("/players")
   await page.getByRole("rowheader").first().waitFor()
+  await expect(page.locator('th[aria-sort="descending"]')).toContainText("PTS")
+  await expect(page.getByRole("columnheader", { name: /overall rating|^RTG\b/i })).toHaveCount(0)
   await expect(page.getByRole("group", { name: "Conference" })).toBeHidden()
   await expect(page.getByLabel("Season")).toBeHidden()
   expect((await page.getByRole("rowheader").first().boundingBox())!.y).toBeLessThan(560) // the numbers are not far down
@@ -426,7 +428,8 @@ test("Pick a player can be played with the keyboard on a phone, keeps the count,
   expect(await main.innerText()).not.toMatch(/\d%|answer/)
   const top = (await table.boundingBox())!.y
   await first.press("Enter")
-  await expect(main.getByRole("heading", { name: /^Our rating (agrees|prefers)/ })).toBeFocused()
+  await expect(main.getByRole("heading", { name: /^You picked / })).toBeFocused()
+  await expect(main).not.toContainText(/our rating|rating agrees/i)
   await expect(main.locator('a[href^="/players/"]')).toHaveCount(2)
   await expect(main.getByRole("status")).toContainText(/first to answer|\d answers?\./) // from the real API, which other tests ask too
   expect(Math.abs((await table.boundingBox())!.y - top)).toBeLessThanOrEqual(8) // only a long name moves it a little
@@ -436,7 +439,7 @@ test("Pick a player can be played with the keyboard on a phone, keeps the count,
   await page.keyboard.press("Enter")
   await expect(first).toBeVisible()
   await page.reload()
-  await expect(main.getByText(/^[01] of 1$/)).toBeVisible()
+  await expect(main.getByText("1 pick", { exact: true })).toBeVisible()
   await expect(first).toBeVisible() // the pairs are loaded again, before the test ends
 })
 

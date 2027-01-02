@@ -2,11 +2,10 @@ import type { Kind, Row } from "./api"
 import { CATEGORIES, columnsOf, statName, type Category, type Column, type Mode } from "./stats"
 
 const BOARDS: Record<Kind, [string, string, string][]> = { // category, stat, title
-  players: [["overview", "RATING", "Overall rating"], ["overview", "PTS", "Points"], ["overview", "REB", "Rebounds"], ["overview", "AST", "Assists"],
-    ["overview", "OFFENSE_RATING", "Offense rating"], ["overview", "DEFENSE_RATING", "Defense rating"],
+  players: [["overview", "PTS", "Points"], ["overview", "REB", "Rebounds"], ["overview", "AST", "Assists"],
     ["shooting", "TS_PCT", "True shooting"], ["shooting", "FG3M", "Threes made"], ["shooting", "FG3_PCT", "Three-point percentage"],
     ["overview", "STL", "Steals"], ["overview", "BLK", "Blocks"], ["shooting", "FT_PCT", "Free throw percentage"]],
-  teams: [["overview", "RATING", "Overall rating"], ["overview", "NETRTG", "Net rating"], ["overview", "ORTG", "Offense"], ["overview", "DRTG", "Defense"],
+  teams: [["overview", "NETRTG", "Net rating"], ["overview", "ORTG", "Offense"], ["overview", "DRTG", "Defense"],
     ["strength", "SOS", "Hardest schedule"], ["overview", "PACE", "Fastest pace"],
     ["shooting", "EFG_PCT", "Shooting"], ["shooting", "FG3M", "Threes made"], ["playmaking", "AST", "Assists"],
     ["rebounding", "OREB_PCT", "Offensive rebounding"], ["rebounding", "DREB_PCT", "Defensive rebounding"], ["factors", "TOV_PCT", "Taking care of the ball"]],

@@ -47,7 +47,7 @@ export function parseIds(text: string | null, most: number): number[] | null {
 
 const PER: Record<Mode, string> = { game: " per game", 36: " per 36 minutes", 100: " per 100 possessions", total: "" }
 /** The whole name of a stat, for example "Points per game". */
-export const nameOf = (c: Column, mode: Mode) => (FULL_NAMES[c.stat] ?? c.label).replace(/ and tier$|, or tempo$/, "") + (c.scaled ? PER[mode] : "")
+export const nameOf = (c: Column, mode: Mode) => (FULL_NAMES[c.stat] ?? c.label).replace(/, or tempo$/, "") + (c.scaled ? PER[mode] : "")
 /** A name in the middle of a sentence. The names of methods keep their capital letters. */
 export const inside = (name: string) => (/^(Player [EI]|Box P|Win S|Offensive (Box|Win)|Defensive (Box|Win)|Simple R)/.test(name) ? name : name[0].toLowerCase() + name.slice(1))
 export const show = (value: number | null, c: Column, mode: Mode) => format(value, formatOf(c, mode)) + (value === null ? "" : unit(c.format))

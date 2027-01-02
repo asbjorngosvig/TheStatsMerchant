@@ -7,7 +7,6 @@ export function Footer() {
     <footer className="px-6 py-8 text-center text-[13px] text-soft">
       <p className="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
         <Link to="/glossary" className={LINK}>What the stats mean</Link>
-        <Link to="/ratings" className={LINK}>How the ratings work</Link>
         <Link to="/privacy" className={LINK}>Privacy</Link>
       </p>
       <p>Unofficial project, not affiliated with or endorsed by the NBA.</p>

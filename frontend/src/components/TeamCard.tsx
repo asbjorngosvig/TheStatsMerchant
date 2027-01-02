@@ -2,10 +2,10 @@ import type { Stat, Team } from "../lib/api"
 import { ordinal } from "../lib/format"
 import { usePeriod } from "../lib/period"
 import { teamName } from "../lib/teams"
-import { RATING, tierOf } from "../lib/tiers"
+import { tierOf } from "../lib/tiers"
 import { MyTeamButton } from "./MyTeam"
 import { ProfileCard } from "./ProfileCard"
-import { OverallRating, Streak } from "./Tier"
+import { Streak } from "./Tier"
 
 /** The place in the league in offense and defense, per 100 possessions. */
 function Places({ offense, defense }: { offense: Stat | undefined; defense: Stat | undefined }) {
@@ -30,7 +30,7 @@ export function TeamCard({ team }: { team: Team }) {
   return (
     <ProfileCard team={team.team} mark={team.team} behind={team.team} name={name} action={<MyTeamButton id={team.id} name={team.name} />} compare={`/compare/teams?ids=${team.id}`}
       about={period.last10 ? [record, `Last ${GP?.value} games`] : s ? [<strong>{s.record}</strong>, place] : period.earlier ? [record, team.season] : []}
-      rating={<><OverallRating stat={team.stats[RATING]} /><Places offense={team.stats.ORTG} defense={team.stats.DRTG} /></>}
+      places={<Places offense={team.stats.ORTG} defense={team.stats.DRTG} />}
       facts={!s ? [] : period.last10 ? [["Season", s.record], ["Place", place!], ["Division", s.division], ["Streak", <Streak text={s.streak} />]] : [["Division", s.division], ["Home", s.home], ["Road", s.road], ["Last ten", s.last_10], ["Streak", <Streak text={s.streak} />]]} />
   )
 }

@@ -12,7 +12,6 @@ import { HomePage } from "./pages/HomePage"
 import { ComparePage } from "./pages/ComparePage"
 import { LeadersPage } from "./pages/LeadersPage"
 import { PrivacyPage } from "./pages/PrivacyPage"
-import { RatingsPage } from "./pages/RatingsPage"
 import { StandingsPage } from "./pages/StandingsPage"
 import { StatsPage } from "./pages/StatsPage"
 import { TeamPage } from "./pages/TeamPage"
@@ -57,7 +56,6 @@ export function App() {
             <Route path="/diagrams" element={<DiagramsPage />} />
             <Route path="/standings" element={<StandingsPage />} />
             <Route path="/glossary" element={<GlossaryPage />} />
-            <Route path="/ratings" element={<RatingsPage />} />
             <Route path="/schedule" element={<SchedulePage />} />
             <Route path="/pick-a-player" element={<PickPage />} />
             <Route path="/blind-test" element={<Forward to="/pick-a-player" />} />

@@ -6,7 +6,7 @@ import { expect, it } from "vitest"
 import { address, open } from "./site"
 
 it("opens from the bottom of every page, beside the contact", async () => {
-  open("/ratings")
+  open("/glossary")
   await userEvent.click(within(await screen.findByRole("contentinfo")).getByRole("link", { name: "Privacy" }))
   expect(address).toBe("/privacy")
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Privacy")
@@ -14,7 +14,7 @@ it("opens from the bottom of every page, beside the contact", async () => {
 })
 
 it("has a button to the account on X, without anything from X on the page", async () => {
-  open("/ratings")
+  open("/glossary")
   const button = within(await screen.findByRole("contentinfo")).getByRole("link", { name: "TheStatsMerchant on X" })
   expect(button.getAttribute("href")).toBe("https://x.com/ThStatsMerchant")
   expect(button.getAttribute("rel")).toBe("noopener")

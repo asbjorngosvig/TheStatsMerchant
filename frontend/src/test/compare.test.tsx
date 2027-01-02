@@ -89,10 +89,10 @@ it("ignores nonsense, repeats, unknown players and too many in a comparison", as
   expect(screen.getByRole("region", { name: "Bo Berg" })).toBeTruthy()
 })
 
-it("opens a comparison, and the explanation of the rating, from a player's page", async () => {
+it("offers a comparison without a rating link on a player's page", async () => {
   open("/players/11")
-  const rating = await screen.findByRole("link", { name: "S 92 Rating, 1st of 30" })
-  expect(rating.getAttribute("href")).toBe("/ratings")
+  await screen.findByRole("heading", { level: 1, name: /Čapek/ })
+  expect(document.querySelector('a[href="/ratings"]')).toBeNull()
   expect(screen.getAllByRole("link", { name: "Compare" }).map((l) => l.getAttribute("href"))).toContain("/compare/players?ids=11")
 })
 

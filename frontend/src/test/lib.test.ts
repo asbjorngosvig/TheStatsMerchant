@@ -2,8 +2,6 @@ import { act, renderHook } from "@testing-library/react"
 import { createElement, type ReactNode } from "react"
 import { MemoryRouter } from "react-router"
 import { useAddress } from "../lib/address"
-import { readFileSync } from "node:fs"
-import { PARTS } from "../pages/RatingsPage"
 import { describe, expect, it, vi } from "vitest"
 import { clearAnswers, load, type Kind } from "../lib/api"
 import { addDays, addMonths, isDay, latestDay, monthGrid, showDay, localDay, showStart, visitorDay, weekStart } from "../lib/dates"
@@ -13,7 +11,7 @@ import { format, ordinal } from "../lib/format"
 import { HEADLINE, perGame, PROFILE } from "../lib/profile"
 import { CATEGORIES, columnsOf, formatOf, groupsNeeded, MODES_FOR, statName } from "../lib/stats"
 import { boardsFor, leaders, sectionsFor } from "../lib/leaders"
-import { RATING, tierOf, tierOfStat } from "../lib/tiers"
+import { tierOf } from "../lib/tiers"
 import groups from "./groups.json"
 
 describe("numbers", () => {
@@ -30,22 +28,10 @@ describe("numbers", () => {
   })
 })
 
-it("puts ratings and percentiles in tiers", () => {
+it("puts rounded percentiles in tiers", () => {
   expect([100, 96.5, 96.4, 89.5, 89.4, 69.5, 69.4, 49.5, 49.4, 39.5, 39.4, 29.5, 29.4, 0].map((p) => tierOf(p)?.name))
     .toEqual(["S+", "S+", "S", "S", "A", "A", "B", "B", "C", "C", "D", "D", "F", "F"])
   expect([tierOf(null), tierOf(undefined)]).toEqual([undefined, undefined])
-})
-
-it("colours a rating by its value, and other stats by their percentile", () => {
-  expect(tierOfStat(RATING, 91, 98)?.name).toBe("S") // like the badge
-  expect(tierOfStat("DEFENSE_RATING", 91, 98)?.name).toBe("S")
-  expect(tierOfStat("PTS", 91, 98)?.name).toBe("S+")
-})
-
-it("explains the ratings with the weights that are really used", () => {
-  const code = readFileSync("../backend/nbastats/rating.py", "utf8")
-  const weights = (name: string) => [...code.split(`${name} = {`)[1].split("}")[0].matchAll(/"(\w+)": ([\d.]+)/g)].map((m) => [m[1], Number(m[2]) * 100] as const)
-  PARTS.forEach((part, i) => expect(part.parts.map(([w]) => w)).toEqual(weights(["OFFENSE_WEIGHTS", "DEFENSE_WEIGHTS", "TEAM_WEIGHTS"][i]).map(([, w]) => Math.round(w))))
 })
 
 describe("leaders", () => {
@@ -59,7 +45,8 @@ describe("leaders", () => {
     expect(leaders([], column(), "game", 5)).toEqual([])
   })
   it("have a column for every board", () => {
-    expect([boardsFor("players").length, boardsFor("teams").length]).toEqual([12, 12])
+    expect(boardsFor("players").map((b) => b.column.stat)).toEqual(["PTS", "REB", "AST", "TS_PCT", "FG3M", "FG3_PCT", "STL", "BLK", "FT_PCT"])
+    expect(boardsFor("teams").map((b) => b.column.stat)).toEqual(["NETRTG", "ORTG", "DRTG", "SOS", "PACE", "EFG_PCT", "FG3M", "AST", "OREB_PCT", "DREB_PCT", "TOV_PCT"])
   })
   it("cover every stat of a category, except games played", () => {
     for (const category of [...CATEGORIES.players, ...CATEGORIES.teams])
@@ -131,14 +118,11 @@ describe.each(["players", "teams"] as Kind[])("categories for %s", (kind) => {
       expect(c.title.length, c.title).toBeLessThan(95)
       expect(c.title, c.stat).not.toMatch(/^((Offensive|Defensive) )?(Win Shares|Box Plus|Value over|Player Efficiency|Simple Rating|Assists|Steals|Blocks|Rebounds|Turnovers|Points)$/)
     }
-    expect(offered.calculated).toHaveProperty(RATING)
-    // What a rating is made of belongs in its description, but how much each part counts does not.
-    const ratings = CATEGORIES[kind].flatMap(columnsOf).filter((c) => c.stat === RATING || /^(OFFENSE|DEFENSE)_RATING$/.test(c.stat))
-    expect(ratings).toHaveLength(kind === "players" ? 3 : 1)
-    for (const c of ratings) {
-      expect(c.title, c.stat).toContain("Combines")
-      expect(c.title, c.stat).not.toContain("%")
-    }
+  })
+  it("keep offensive, defensive and net ratings without custom ratings", () => {
+    const stats = CATEGORIES[kind].flatMap(columnsOf).map((c) => c.stat)
+    expect(stats).toEqual(expect.arrayContaining(kind === "players" ? ["OFF_RATING", "DEF_RATING", "NET_RATING"] : ["ORTG", "DRTG", "NETRTG"]))
+    expect(stats.filter((s) => /^(OFFENSE_|DEFENSE_)?RATING$/.test(s))).toEqual([])
   })
   it("show totals as whole numbers", () => {
     const [points, shooting] = ["PTS", "TS_PCT"].map((stat) => CATEGORIES[kind].flatMap(columnsOf).find((c) => c.stat === stat)!)

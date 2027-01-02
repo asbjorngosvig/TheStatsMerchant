@@ -10,14 +10,13 @@ import { fake, address, game, gamesBar, label, open, cells, side, today } from "
 it("shows the best in several parts of the game on the front page, and the standings", async () => {
   open("/")
   const scorers = (await screen.findByRole("heading", { name: /Points per game/ })).closest("section")!
-  await waitFor(() => expect(within(scorers).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["T2Bo Berg–30.0", "T1Ann ČapekS20.0"]))
+  await waitFor(() => expect(within(scorers).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["T2Bo Berg30.0", "T1Ann Čapek20.0"]))
   const cards = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent!.replace(" ›", ""))
-  expect(cards).toEqual(["Rating", "Offensive rating", "Defensive rating", "Points per game", "Assists per game", "Rebounds per game", "Best teams", "Standings"])
-  const links = ["Rating", "Offensive rating", "Defensive rating", "Points per game", "Assists per game", "Rebounds per game"]
+  expect(cards).toEqual(["Points per game", "Assists per game", "Rebounds per game", "Standings"])
+  const links = ["Points per game", "Assists per game", "Rebounds per game"]
     .map((name) => screen.getByRole("link", { name: new RegExp(`^${name}`) }).getAttribute("href")!.replace("/players?", ""))
-  expect(links).toEqual(["view=overview&sort=RATING", "view=overview&sort=OFFENSE_RATING", "view=overview&sort=DEFENSE_RATING", "view=overview&sort=PTS", "view=overview&sort=AST", "view=overview&sort=REB"])
-  const best = (name: string) => within(screen.getByRole("heading", { name: new RegExp(name) }).closest("section")!).getAllByRole("listitem").map((l) => l.textContent)
-  expect(["^Rating", "Offensive rating", "Defensive rating"].map(best)).toEqual([["T1Ann ČapekS92"], ["T1Ann ČapekS95"], ["T1Ann ČapekS84"]]) // the badge is for both combined
+  expect(links).toEqual(["view=overview&sort=PTS", "view=overview&sort=AST", "view=overview&sort=REB"])
+  expect(fake.asked.join(" ")).not.toContain("RATING")
   await waitFor(() => expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T1Team 19-6")).toBe(true))
   await userEvent.click(screen.getByRole("tab", { name: "West" }))
   expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T2Team 29-6")).toBeTruthy()
@@ -94,7 +93,7 @@ it("shows a player", async () => {
   open("/players/11")
   await screen.findByRole("heading", { name: "Ann Čapek" }, { timeout: 5000 })
   for (const text of ["6′8″, 230 lb", "25 years", "Denmark", "3rd pick in 2020", "Also played for T3 this season", "30 games", "#7", "Guard"]) expect(screen.getByText(text)).toBeTruthy()
-  expect(["Offense", "Defense"].map((name) => screen.getAllByRole("term").find((t) => t.textContent === name)!.nextSibling!.textContent)).toEqual(["95", "84"])
+  expect(screen.getAllByRole("term").map((t) => t.textContent)).not.toEqual(expect.arrayContaining(["Offense", "Defense"]))
   expect(screen.getAllByText("Not ranked").length).toBeGreaterThan(0)
   expect(await screen.findByText("Season average 20.5")).toBeTruthy()
   await userEvent.selectOptions(screen.getByLabelText("Stat in the chart"), "PLUS_MINUS")
@@ -288,7 +287,7 @@ it("does not open anything when the text was changed after Enter", async () => {
   expect(screen.getByRole("option", { name: /Bo Berg/ })).toBeTruthy()
 })
 
-it.each(["steals", "Win Shares", "usage", "true shooting", "tier", "net rating", "blocks", "PPP", "games behind", "+/−"])("finds %s in the glossary", async (text) => {
+it.each(["steals", "Win Shares", "usage", "true shooting", "net rating", "blocks", "PPP", "games behind", "+/−"])("finds %s in the glossary", async (text) => {
   open("/glossary")
   await userEvent.type(screen.getByLabelText("Find a stat"), text)
   expect(screen.queryByText(/No stat matches/)).toBeNull()
@@ -316,10 +315,10 @@ it("opens what is typed now, not what was found before", async () => {
   await screen.findByText("40th pick in 2022")
 })
 
-it("opens the player from the badge on the front page too", async () => {
+it("opens a player from the scoring leaders on the front page", async () => {
   open("/")
   const scorers = (await screen.findByRole("heading", { name: /Points per game/ })).closest("section")!
-  await userEvent.click(await within(scorers).findByTitle(/^S tier/))
+  await userEvent.click(await within(scorers).findByRole("link", { name: "Ann Čapek" }))
   expect(address).toBe("/players/11")
 })
 
@@ -335,7 +334,7 @@ it("puts a player called exactly this before a team that only starts with it", a
   await waitFor(() => expect(address).toBe("/players/11"))
 })
 
-it("says why a player has no rating", async () => {
+it("explains the minimum minutes for ranking a player", async () => {
   open("/players/13")
   expect(await screen.findByText("Too few minutes to be ranked")).toBeTruthy()
 })
@@ -350,7 +349,7 @@ it.each([["plus minus", "+/−"], ["box plus minus", "BPM"], ["last 10", "L10"]]
 const leadsTo = async (name: string) => [...new Set((await screen.findAllByRole("link", { name })).map((l) => l.getAttribute("href")))]
 
 it.each([
-  ["/", ["Ann Čapek", "/players/11"], ["Team 2", "/teams/2"]], ["/players", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]],
+  ["/", ["Ann Čapek", "/players/11"], ["Team 1", "/teams/1"]], ["/players", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]],
   ["/teams", ["Team 1", "/teams/1"], ["T1", "/teams/1"]], ["/leaders/players", ["Bo Berg", "/players/12"], ["T2", "/teams/2"]],
   ["/compare/players?ids=11", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]], ["/compare/teams?ids=1,2", ["Team 2", "/teams/2"], ["T2", "/teams/2"]],
   ["/standings", ["Team 1", "/teams/1"], ["T1", "/teams/1"]], [`/schedule?day=${today}`, ["Team 1", "/teams/1"], ["T2", "/teams/2"]],
@@ -484,7 +483,7 @@ it("shows more of the schedule with a button, skips days without games, and stop
 })
 
 it("has an address to write to at the bottom of the page", async () => {
-  open("/ratings")
+  open("/glossary")
   const footer = within(await screen.findByRole("contentinfo"))
   expect(footer.getByRole("link", { name: "thestatsmerchant.contact@gmail.com" }).getAttribute("href")).toBe("mailto:thestatsmerchant.contact@gmail.com")
   expect(footer.queryByText(/Statistics come from/)).toBeNull()

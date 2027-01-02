@@ -7,7 +7,6 @@ import { Search } from "../components/Search"
 import { NameLink } from "../components/Names"
 import { StatName, useStatGroup } from "../components/StatName"
 import { TeamLogo, TeamMark } from "../components/TeamMark"
-import { TierBadge } from "../components/Tier"
 import { usePeriod, usePeriodLink } from "../lib/period"
 import { useApiEach, type Kind, type Player, type Stats, type Team } from "../lib/api"
 import { explainNumbers } from "../lib/explain"
@@ -15,7 +14,7 @@ import { format, unit } from "../lib/format"
 import { perGame, PLAYED, PROFILE } from "../lib/profile"
 import type { Column } from "../lib/stats"
 import { teamColor, teamName } from "../lib/teams"
-import { RATING, tierOfStat } from "../lib/tiers"
+import { tierOf } from "../lib/tiers"
 
 const MOST = 4
 
@@ -75,7 +74,6 @@ export function ComparePage({ kind }: { kind: Kind }) {
               <NameLink kind={kind} id={d.id} className={`line-clamp-2 text-[16px] leading-tight font-bold ${crowded ? "max-sm:text-[11px] max-sm:tracking-tight" : "max-sm:text-[12.5px]"}`}><span lang="en" className="hyphens-auto wrap-break-word sm:hidden" aria-hidden>{kind === "players" ? short[i] : teamName(d.name)[1]}</span><span className="max-sm:sr-only">{d.name}</span></NameLink>
               <p className="mt-1 flex items-center gap-2 text-soft max-sm:hidden">{d.team && <TeamMark team={d.team} id={kind === "teams" ? d.id : (d as Player).team_id} />}{"position" in d ? d.position : period.value ? `${d.stats.W?.value}-${d.stats.L?.value}` : d.standing?.record}</p>
             </div>
-            {(period.complete || d.stats[RATING]) && <span className="flex max-sm:hidden"><TierBadge rating={d.stats[RATING]?.value} /></span>}
             <button className={`control px-2.5 max-sm:-my-1 max-sm:-mr-1 max-sm:h-8 max-sm:bg-transparent max-sm:px-1.5 ${crowded ? "max-sm:h-7 max-sm:self-end" : ""}`} aria-label={`Remove ${d.name}`} onClick={() => setIds(ids.filter((id) => id !== String(d.id)))}>×</button>
           </section>
         ))}
@@ -111,7 +109,7 @@ export function ComparePage({ kind }: { kind: Kind }) {
                         chosen.map((d, i) => {
                           const s = d.stats[perGame(c)]
                           const percentile = s?.percentile ?? s?.would_be
-                          const tier = c.plain || percentile == null ? undefined : tierOfStat(c.stat, s?.value, percentile)
+                          const tier = c.plain ? undefined : tierOf(percentile)
                           const place = s?.rank ? `${s.rank} of ${s.of}`
                             : c.plain || s?.would_be == null ? "not ranked" : `better than ${Math.floor(s.would_be)}% of ranked players, but has too few minutes to be ranked`
                           return (
