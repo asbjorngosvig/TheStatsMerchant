@@ -389,3 +389,20 @@ test("another season leaves the choice where it was on the screen", async ({ pag
     expect(Math.abs((await group.boundingBox())!.y - before), `a season at ${width}`).toBeLessThan(5)
   }
 })
+
+test("the stats tables fit without scrolling sideways on a normal monitor", async ({ page }) => {
+  // What is left on a screen of 1280 pixels when both the page and the table have a scrollbar. The site is not wider on larger ones.
+  await page.setViewportSize({ width: 1225, height: 900 })
+  for (const mode of ["", "&mode=total"])
+    for (const view of ["overview", "scoring", "playmaking", "rebounding", "defense", "impact"]) { // not shooting, which has too many stats
+      await ready(page, `/players?view=${view}${mode}`)
+      const table = page.getByRole("region", { name: / stats$/ })
+      expect(await table.evaluate((e) => e.scrollWidth - e.clientWidth), view + mode).toBe(0)
+      // The arrow of the sorted column is beside its name, and not on top of it or outside the column
+      expect(await table.locator("th[aria-sort] button").evaluate((b) => {
+        const name = document.createRange(), arrow = b.querySelector("span")!.getBoundingClientRect()
+        name.selectNode(b.firstChild!)
+        return arrow.left >= name.getBoundingClientRect().right - 0.5 && arrow.right <= b.getBoundingClientRect().right + 0.5
+      }), view + mode).toBe(true)
+    }
+})

@@ -320,14 +320,13 @@ export function duel({ sides, rows, mode }: { sides: DuelSide[]; rows: DuelRow[]
         })}
         {rows.map((r, i) => {
           const start = top + i * step, y = start + (tight ? 22 : step / 2), bar = tight ? start + 45 : y, most = Math.max(...r.values.map((v) => v ?? 0))
-          const full = nameOf(r.column, "total"), low = r.column.low ? " (low is good)" : "", place = 2 * half - 8
-          const label = tight ? [[full + low, r.column.label + low].find((t) => textWidth(t, 13) <= place) ?? r.column.label] : wrap(full, 14, place)
-          const first = y + 5 - (label.length - (low && !tight ? 0 : 1)) * 7.5
+          const full = nameOf(r.column, "total"), place = 2 * half - 8
+          const label = tight ? [textWidth(full, 13) <= place ? full : r.column.label] : wrap(full, 14, place)
+          const first = y + 5 - (label.length - 1) * 7.5
           return (
             <g key={r.column.stat}>
               <line x1={0} x2={width} y1={start} y2={start} stroke={LINE} />
               {label.map((t, n) => <Text key={n} x={cx} y={first + n * 15} size={tight ? 13 : 14} anchor="middle" weight={650} fill={INK}>{t}</Text>)}
-              {low && !tight && <Text x={cx} y={first + label.length * 15 - 1} anchor="middle">low is good</Text>}
               {r.values.map((v, n) => {
                 const way = n ? 1 : -1, ahead = r.ahead === n, w = v !== null && v > 0 ? Math.max(2, (v / most) * long) : 0, box = wide(texts[i][n])
                 const outside = tight && !ahead, at = tight ? (n ? width - (ahead ? box / 2 : 0) : ahead ? box / 2 : 0) : cx + way * (half + room / 2)

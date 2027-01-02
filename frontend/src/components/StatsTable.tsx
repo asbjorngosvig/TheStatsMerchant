@@ -69,7 +69,7 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
             <tr className="caps">
               <td className="sticky left-0 z-10 bg-raised" />
               {category.sections.map((s) => (
-                <th key={s.name} scope="colgroup" colSpan={s.columns.length} className="border-l border-line px-2.5 pt-2.5 text-left whitespace-nowrap">{s.name}</th>
+                <th key={s.name} scope="colgroup" colSpan={s.columns.length} className="border-l border-line px-2 pt-2.5 text-left whitespace-nowrap">{s.name}</th>
               ))}
             </tr>
             <tr>
@@ -83,9 +83,10 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
                   <th key={h.id} scope="col" aria-sort={direction ? (direction === "asc" ? "ascending" : "descending") : undefined}
                     className={`border-b border-line p-0 ${edge(c.stat)}`}>
                     <button title={c.title} onClick={h.column.getToggleSortingHandler()} {...onHold(() => explainNumbers(kind, c, [], mode))}
-                      className={`flex select-none [-webkit-touch-callout:none] w-full items-center justify-end gap-1 px-2.5 py-2 text-[12.5px] font-semibold whitespace-nowrap hover:text-ink ${direction ? "text-accent" : "text-soft"}`}>
+                      className={`relative flex select-none [-webkit-touch-callout:none] w-full items-center justify-end px-2 py-2 text-[12.5px] font-semibold whitespace-nowrap hover:text-ink ${direction ? "text-accent" : "text-soft"}`}>
                       {flexRender(h.column.columnDef.header, h.getContext())}
-                      <span aria-hidden className="w-2 text-[10px]">{direction ? (direction === "asc" ? "▲" : "▼") : ""}</span>
+                      {/* In the space beside the name, so that it takes no room in any column */}
+                      {direction && <span aria-hidden className="absolute right-0 w-2 text-center text-[8px]">{direction === "asc" ? "▲" : "▼"}</span>}
                     </button>
                   </th>
                 )
@@ -108,7 +109,7 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
                   const p = row.original.percentiles?.[statName(c, mode)]
                   const text = format(cell.getValue(), formatOf(c, mode))
                   return (
-                    <td key={cell.id} data-stat={c.stat} data-id={row.id} className={`cursor-pointer border-b border-b-row px-2.5 py-2 text-right group-hover:bg-raised ${edge(c.stat)}`}
+                    <td key={cell.id} data-stat={c.stat} data-id={row.id} className={`cursor-pointer border-b border-b-row px-2 py-2 text-right group-hover:bg-raised ${edge(c.stat)}`}
                       title={`${c.label} ${text}${text === "–" ? "" : unit(c.format)}${p == null ? (text === "–" ? "" : ", not ranked: too few minutes or shots") : `, ${ordinal(Math.round(p))} percentile`}\n${c.title}`}>
                       {p == null ? <span className="text-soft">{text}</span> : <Rated percentile={c.plain ? undefined : p}>{text}</Rated>}
                       {numbers && <span className="block text-[11px] leading-tight text-soft">{p == null ? "–" : Math.round(p)}</span>}
