@@ -171,6 +171,9 @@ it("has the title, the season and the site in the image, at any length", () => {
   const texts = words(e)
   expect(texts.slice(0, 2).join(" ")).toBe(picture.title)
   expect(texts.slice(2)).toEqual(["2026-27 · 30 teams", "A low number is good.", "TheStatsMerchant"])
+  const logo = e.querySelector("svg")!
+  expect(Number(logo.getAttribute("x")) + Number(logo.getAttribute("width"))).toBeLessThan(Number(e.querySelectorAll("text")[4].getAttribute("x")))
+  expect(logo.querySelector("path")).toBeTruthy()
   expect(e.style.getPropertyValue("--ink")).toBe("#123456")
   expect(fileName("Nikola Jokić: 3P%")).toBe("thestatsmerchant-nikola-jokic-3p.png")
 })

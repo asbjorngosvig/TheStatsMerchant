@@ -418,7 +418,7 @@ the best number on the comparison page. All of the stats are calculated, so ever
 Where a low number is good, the scatter plot turns the axis around, the radar has it further out, and the graphic of two players says so. The scatter plot
 and the lists of the highest and lowest leave out players with too few minutes to be ranked, but the scatter plot can show everyone.
 
-"Download image" gives a PNG that is 1600 pixels wide, in the light or dark colours of the page, with the title or the names of the two players, the season and the name of the site. It is
+"Download image" gives a PNG that is 1600 pixels wide, in the light or dark colours of the page, with the title or the names of the two players, the season and the site's logo and name. It is
 made in the browser. `Diagrams.tsx` draws both the page and the image, and `picture.tsx` makes the PNG.
 
 #### Logos of teams
