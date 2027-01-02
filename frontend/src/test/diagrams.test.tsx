@@ -6,7 +6,7 @@ import { DiagramView } from "../components/DiagramView"
 import { bars, careers, course, duel, PictureSvg, radar, scatter, type Drawn } from "../components/Diagrams"
 import type { GameRow } from "../components/Sections"
 import { clearAnswers, type Careers, type Row, type SeasonRow } from "../lib/api"
-import { aheadIn, around, careerLine, choices, dayTicks, DUELS, examples, fitNames, LOG_STATS, nameOf, ordered, overlap, parseIds, percentileOf, placeLabels, rolling, START, textWidth, ticks, tickTexts, wrap, type LogStat } from "../lib/diagram"
+import { aheadIn, around, careerLine, choices, dayTicks, DUELS, examples, fitNames, LOG_STATS, nameOf, ordered, overlap, parseIds, percentileOf, placeLabels, placeOf, rolling, START, textWidth, ticks, tickTexts, wrap, type LogStat } from "../lib/diagram"
 import { addDays, localDay, visitorDay } from "../lib/dates"
 import { downloadPicture, fileName } from "../lib/picture"
 import { share } from "../lib/share"
@@ -148,13 +148,24 @@ it("draws bars from zero, to the left for negative numbers", () => {
   expect(bars({ rows: [{ ...rows[0], value: 0 }], column: net, mode: "game", average: null, averageName: "", teams: true })(300).spots[0].x).not.toBeNaN()
 })
 
-it("draws a radar with 100 at the edge, and nothing where a number is missing", () => {
-  const drawn = radar({ columns: [PTS, TOV, stat("players", "FT_PCT")], mode: "game", shapes: [{ name: "Ann", values: [30, 1, null], percentiles: [100, 50, null] }] })(800)
+it("draws a radar with the best at the edge, and nothing where a number is missing", () => {
+  const drawn = radar({ columns: [PTS, TOV, stat("players", "FT_PCT")], mode: "game", shapes: [{ name: "Ann", values: [30, 1, null], places: [100, 50, null], percentiles: [99, 50, null] }] })(800)
   const e = svg(drawn), dots = [...e.querySelectorAll("circle")]
   expect(dots).toHaveLength(2)
   expect(Number(dots[0].getAttribute("cy"))).toBeCloseTo(drawn.spots[0].y)
   expect(words(e)).toEqual(expect.arrayContaining(["PTS", "TOV*", "30.0", "–"]))
-  expect(drawn.spots.map((s) => s.text[0])).toEqual(["30.0, better than 100%", "1.0, better than 50%", "–"])
+  expect(drawn.spots.map((s) => s.text[0])).toEqual(["30.0, better than 99%", "1.0, better than 50%", "–"])
+})
+
+it("places players in a radar by their numbers, so that those at the top are not on top of each other", () => {
+  const made = (id: number, PTS_PG: number | null, TOV_PG: number, ranked = true) => ({ id, name: `${id}`, PTS_PG, TOV_PG, percentiles: ranked ? { PTS_PG: 50, TOV_PG: 50 } : {} }) as unknown as Row
+  const rows = [made(1, 36, 5), made(2, 28, 3), made(3, 8, 2), made(4, 4, 1), made(5, 4, 1.5), made(6, 50, 0, false), made(7, null, 9, false)] // the ranked average 16 points and 2.5 turnovers
+  const places = (c: typeof PTS, some = rows) => some.map((r) => placeOf("players", rows, r, c, "game"))
+  expect(places(PTS)).toEqual([100, 80, expect.closeTo(16.667, 2), 0, 0, 100, null]) // without enough minutes not past the edge
+  expect(places(TOV)).toEqual([0, 40, expect.closeTo(66.667, 2), 100, expect.closeTo(83.333, 2), 100, 0]) // low is good
+  const same = [made(1, 10, 1), made(2, 10, 1)]
+  expect(placeOf("players", same, same[0], PTS, "game")).toBe(50)
+  expect(placeOf("players", [rows[5]], rows[5], PTS, "game")).toBeNull() // nobody to compare with
 })
 
 it("breaks the line of a season where there is no average, and also draws a single game", () => {
@@ -186,6 +197,8 @@ const SOME = [["Ann Čapek", 11, 30, 0.6, 3, 60], ["Bo Berg", 12, 20, 0.55, 1, 4
 const players = () => { fake.replies["/api/players"] = { season: "2026-27", rows: SOME } }
 const title = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name })
 const drawing = () => screen.getByRole("img", { name: /numbers are in the table/ })
+/** Chooses a stat by its short name in the box. */
+const choose = (box: string, label: string) => userEvent.type(screen.getByRole("combobox", { name: box }), `${label}{Enter}`)
 const numbers = async () => {
   await userEvent.click(screen.getByRole("button", { name: "Show the numbers" }))
   return within(screen.getByRole("region", { name: "The numbers in the diagram" })).getAllByRole("row").slice(1).map((r) => [...r.children].map((c) => c.textContent))
@@ -209,6 +222,8 @@ it("uses the default axes for links to removed ratings", async () => {
   players()
   open("/diagrams?x=OFFENSE_RATING&y=DEFENSE_RATING")
   await title("Usage rate and true shooting percentage")
+  await userEvent.click(screen.getByRole("combobox", { name: "Across" }))
+  expect(screen.getByRole("option", { name: "Points PTS" })).toBeTruthy()
   expect(screen.queryByRole("option", { name: /^(Overall|Offense|Defense) rating/ })).toBeNull()
   expect(fake.asked.filter((url) => url.startsWith("/api/players?")).join()).not.toContain("RATING")
 })
@@ -235,7 +250,7 @@ it("shows the best in a stat as bars, with the lowest first when low is good", a
   open("/diagrams?type=bars")
   await title("Points per game: 3 highest")
   expect(await numbers()).toEqual([["Ann Čapek", "30.0"], ["Bo Berg", "20.0"], ["Cy Young", "10.0"]])
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stat" }), "TOV")
+  await choose("Stat", "TOV")
   await title("Turnovers per game: 3 lowest")
   expect(words(drawing()).filter((t) => /^\d/.test(t!))).toEqual(["1.0", "2.0", "3.0"])
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Order" }), "highest")
@@ -322,7 +337,7 @@ it("starts a radar with the two best, and says who has too few minutes", async (
   await title("Ann Čapek and Bo Berg")
   expect(await numbers()).toEqual([["Points per game", "30.0", "60", "20.0", "40"], ["True shooting percentage", "60.0%", "60", "55.0%", "40"], ["Turnovers per game", "3.0", "60", "1.0", "40"]])
   expect((screen.getByRole("button", { name: "Remove PTS" }) as HTMLButtonElement).disabled).toBe(true) // three are needed
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Add a stat" }), "USG_PCT")
+  await choose("Add a stat", "USG%")
   expect(address).toBe("/diagrams?type=radar&stats=PTS%2CTS_PCT%2CTOV%2CUSG_PCT")
   await userEvent.click(screen.getByRole("button", { name: "Remove Ann Čapek" }))
   await title("Bo Berg")
@@ -350,7 +365,7 @@ it("follows a stat through the season with the average of some games", async () 
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Average of" }), "1")
   await waitFor(() => expect(words(drawing())).toContain("Points per game"))
   expect(await numbers()).toEqual([["Dec 23", "T1 vs. T2", "Ann Čapek", "31"], ["Dec 21", "T1 @ T3", "Ann Čapek", "10"]])
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stat" }), "FG_PCT")
+  await choose("Stat", "FG%")
   await waitFor(() => expect(words(drawing())).toContain("Field goal percentage"))
   expect(address).toBe("/diagrams?type=line&ids=11&games=1&stat=FG_PCT")
 })
@@ -549,9 +564,10 @@ it("adds up a career, and only offers stats that every season has", async () => 
   await title("Career points, season by season")
   expect(address).toContain("mode=total")
   expect(await numbers()).toEqual([["1", "500"], ["2", "1,500"]])
-  const stats = screen.getByRole("combobox", { name: "Stat" })
-  expect(within(stats).queryByRole("option", { name: /Drives|Overall rating|Defense rating|Real three-point/ })).toBeNull()
-  await userEvent.selectOptions(stats, "TS_PCT")
+  await userEvent.click(screen.getByRole("combobox", { name: "Stat" }))
+  const stats = within(screen.getByRole("listbox", { name: "Stat" }))
+  expect(stats.queryByRole("option", { name: /Drives|Overall rating|Defense rating|Real three-point/ })).toBeNull()
+  await userEvent.click(stats.getByRole("option", { name: "True shooting percentage TS%" }))
   await title("True shooting percentage, season by season")
   expect(screen.queryByRole("combobox", { name: "Box score numbers" })).toBeNull()
 })

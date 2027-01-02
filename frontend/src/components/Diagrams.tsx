@@ -160,8 +160,8 @@ export function bars({ rows, column, mode, average, averageName, teams, marked =
   }
 }
 
-export type Shape = { name: string; percentiles: (number | null)[]; values: (number | null)[] }
-/** Percentiles of a few stats around a middle, so further out is always better. */
+export type Shape = { name: string; places: (number | null)[]; percentiles: (number | null)[]; values: (number | null)[] }
+/** A few stats around a middle, each from the worst to the best with the average halfway, see placeOf(). Further out is always better. */
 export function radar({ shapes, columns, mode }: { shapes: Shape[]; columns: Column[]; mode: Mode }): Draw {
   return (width) => {
     const tight = small(width), head = shapes.length > 1 ? legend(shapes.map((s) => s.name), width) : { height: 0, body: null }
@@ -181,11 +181,11 @@ export function radar({ shapes, columns, mode }: { shapes: Shape[]; columns: Col
         {[0.25, 0.5, 0.75, 1].map((part) => <polygon key={part} points={ring(part)} fill="none" stroke={part === 0.5 ? "var(--bar)" : LINE} />)}
         {columns.map((c, i) => { const [x, y] = at(i, 1); return <line key={c.stat} x1={cx} y1={cy} x2={x} y2={y} stroke={LINE} /> })}
         {shapes.map((s, n) => (
-          <polygon key={s.name} points={s.percentiles.map((p, i) => at(i, (p ?? 0) / 100).map((v) => v.toFixed(1)).join(",")).join(" ")}
+          <polygon key={s.name} points={s.places.map((p, i) => at(i, (p ?? 0) / 100).map((v) => v.toFixed(1)).join(",")).join(" ")}
             fill={SERIES[n]} fillOpacity={shapes.length > 1 ? 0.1 : 0.18} stroke={SERIES[n]} strokeWidth={2.5} strokeLinejoin="round" />
         ))}
-        {shapes.map((s, n) => s.percentiles.map((p, i) => { if (p === null) return null; const [x, y] = at(i, p / 100); return <circle key={`${n} ${i}`} cx={x} cy={y} r={tight ? 4 : 5} fill={SERIES[n]} stroke={SURFACE} strokeWidth={2} /> }))}
-        <Text x={cx + 5} y={cy - R / 2 - 4} size={11} weight={600} halo>50</Text>
+        {shapes.map((s, n) => s.places.map((p, i) => { if (p === null) return null; const [x, y] = at(i, p / 100); return <circle key={`${n} ${i}`} cx={x} cy={y} r={tight ? 4 : 5} fill={SERIES[n]} stroke={SURFACE} strokeWidth={2} /> }))}
+        <Text x={cx + 5} y={cy - R / 2 - 4} size={11} weight={600} halo>Average</Text>
         {columns.map((c, i) => {
           const [x, y] = at(i, 1), cos = Math.cos(turn(i)), sin = Math.sin(turn(i)), anchor = cos > 0.1 ? "start" : cos < -0.1 ? "end" : "middle"
           const tx = x + (anchor === "middle" ? 0 : cos > 0 ? 10 : -10), tall = (tight ? parts[i].length : lines) * line

@@ -17,10 +17,22 @@ it("shows the best in several parts of the game on the front page, and the stand
     .map((name) => screen.getByRole("link", { name: new RegExp(`^${name}`) }).getAttribute("href")!.replace("/players?", ""))
   expect(links).toEqual(["view=overview&sort=PTS", "view=overview&sort=AST", "view=overview&sort=REB"])
   expect(fake.asked.join(" ")).not.toContain("RATING")
-  await waitFor(() => expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T1Team 19-6")).toBe(true))
-  await userEvent.click(screen.getByRole("tab", { name: "West" }))
-  expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T2Team 29-6")).toBeTruthy()
+  const teams = (name: string) => within(screen.getByRole("table", { name })).getAllByRole("row").slice(1).map((r) => r.textContent)
+  const answer = await (await fetch("/api/standings")).json() as { rows: { conference: string; name: string }[] }
+  await screen.findByRole("table", { name: "Eastern Conference" })
+  for (const conference of ["East", "West"]) { // both at once, with every team
+    const expected = answer.rows.filter((r) => r.conference === conference)
+    expect(teams(`${conference}ern Conference`)).toHaveLength(expected.length)
+    expect(teams(`${conference}ern Conference`)[0]).toContain(teamName(expected[0].name)[1])
+  }
   expect(fake.asked.filter((u) => u.startsWith("/api/players"))).toEqual([expect.stringContaining("qualified=true")]) // one request for all
+})
+
+it("says on the front page when there are no standings yet", async () => {
+  fake.replies["/api/standings"] = { rows: [] }
+  open("/")
+  expect(await screen.findByText("There are no standings yet.")).toBeTruthy()
+  expect(screen.queryByRole("table", { name: "Eastern Conference" })).toBeNull()
 })
 
 const best = { id: 11, name: "Ann Čapek", team_id: 1, team: "T1", game_id: "7", opponent: "T2", date: "2026-12-26", start: null as string | null, home: true, won: true, game_score: 27.9, PTS: 30, REB: 12, AST: 10, STL: 2, BLK: 3 }
@@ -349,7 +361,7 @@ it.each([["plus minus", "+/−"], ["box plus minus", "BPM"], ["last 10", "L10"]]
 const leadsTo = async (name: string) => [...new Set((await screen.findAllByRole("link", { name })).map((l) => l.getAttribute("href")))]
 
 it.each([
-  ["/", ["Ann Čapek", "/players/11"], ["Team 1", "/teams/1"]], ["/players", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]],
+  ["/", ["Ann Čapek", "/players/11"], ["1", "/teams/1"]], ["/players", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]],
   ["/teams", ["Team 1", "/teams/1"], ["T1", "/teams/1"]], ["/leaders/players", ["Bo Berg", "/players/12"], ["T2", "/teams/2"]],
   ["/compare/players?ids=11", ["Ann Čapek", "/players/11"], ["T1", "/teams/1"]], ["/compare/teams?ids=1,2", ["Team 2", "/teams/2"], ["T2", "/teams/2"]],
   ["/standings", ["Team 1", "/teams/1"], ["T1", "/teams/1"]], [`/schedule?day=${today}`, ["Team 1", "/teams/1"], ["T2", "/teams/2"]],

@@ -7,7 +7,7 @@ What each page does, the choices behind it, and how the pages are served. The co
 
 | Address | Contents |
 |---|---|
-| `/` | Search, my team, the five leaders in points, assists and rebounds per game, and the top of the standings |
+| `/` | Search, my team, the five leaders in points, assists and rebounds per game, and the standings of both conferences |
 | `/players`, `/teams` | Tables divided into categories. Players start with the highest points per game first. The address holds the category, sorting and filters, so a view can be shared. The back button goes to the category before, as with the tabs of leaders and diagrams. Players can be filtered by position, conference, team and age |
 | `/players/{id}`, `/teams/{id}` | This season, the career and the trophies of a player, with a table of all seasons where each leads to its page. Percentile bars, for a player of every stat in the tables in the same categories, games, shot zones, play types, on/off, for players season highs, and for teams lineups, players and injuries |
 | `/players/directory` | Current and former players by surname. Jump to a letter or filter by name. The initial HTML links to every player in the profile sitemap. |
@@ -147,12 +147,16 @@ The [server](deployment.md#logs-and-privacy) keeps no list of visits.
 Each type starts with an example of the best players or teams, until some are chosen. A click on a dot, a bar or a
 game keeps it open with links, and the address can be shared with a button.
 
+The stats of a diagram are chosen in a box that opens a list of them in their categories. Typing searches the short
+names, the whole names and the explanations, so "ts", "true shooting", "3pt" and "ppg" all work. `StatSearch.tsx` is the
+box, and `statsearch.ts` decides what fits best.
+
 | Type | Shows |
 |---|---|
 | Scatter plot | Two stats for the whole league with the averages. Teams are their logos, and up to ten players or teams are pointed out |
 | Head to head | Two players facing each other in eight stats: all-round, scoring, defense or impact. The one who is ahead has the colour and a box around the number. Only players |
 | Bars | One stat, for the 5 to 30 highest or lowest, with the chosen ones pointed out. Those further down come after them with their place. Or only the chosen ones, up to 20 |
-| Radar | The percentiles of up to three in 3 to 10 stats. Those with too few minutes are placed where their numbers would be among the ranked |
+| Radar | Up to three in 3 to 10 stats. In each stat the edge is the best of those who are ranked, the ring halfway their average and the center the worst, so the distance between two players follows their numbers. Those with too few minutes are placed by their numbers too, but never past the edge |
 | Trend | One stat in every game, for up to three, with the average of the last 5, 10 or 20 games. Percentages are made shots through attempts in all of those games. Only for this season |
 | Careers | One stat in every season of up to four players, with the first season of all of them beside each other. Box score stats per game or added up through the career. Only players |
 

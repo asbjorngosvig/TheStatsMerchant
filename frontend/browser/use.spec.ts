@@ -411,6 +411,59 @@ test("a diagram can be made with the keyboard, and its address shows the same", 
   await expect(page.getByRole("img", { name: /numbers are in the table/ })).toContainText("Bartholomew")
 })
 
+for (const [screen, width, height] of [["computer", 1280, 800], ["phone", 360, 740]] as const) {
+  test(`a stat for a diagram is found by typing or in the list, which fits and is readable on a ${screen}`, async ({ browser }) => {
+    const phone = screen === "phone", page = await (await browser.newContext({ viewport: { width, height }, hasTouch: phone })).newPage()
+    await page.goto("/diagrams")
+    const across = page.getByRole("combobox", { name: "Across" }), up = page.getByRole("combobox", { name: "Up" }), list = page.getByRole("listbox")
+    for (const theme of ["dark", "light"]) {
+      await page.evaluate((t) => localStorage.setItem("theme", t), theme)
+      await page.reload()
+      await expect(page.getByRole("img", { name: /numbers are in the table/ })).toBeVisible()
+      for (const box of [across, up]) for (const text of ["", "3pt", "xyzzy"]) {
+        await (phone ? box.tap() : box.click())
+        await page.keyboard.type(text)
+        const panel = list.or(page.getByText("No stat called")).locator("xpath=ancestor-or-self::*[contains(@class, 'panel')][1]")
+        await expect(panel).toBeVisible()
+        if (!text) await expect(list.getByRole("option", { selected: true })).toBeInViewport({ ratio: 1 })
+        const at = (await panel.boundingBox())!
+        expect(at.x).toBeGreaterThanOrEqual(0)
+        expect(at.x + at.width).toBeLessThanOrEqual(width)
+        expect(at.y).toBeGreaterThanOrEqual(0)
+        expect(at.y + at.height).toBeLessThanOrEqual(height)
+        // Nothing lies over it or cuts it off.
+        expect(await panel.evaluate((e) => { const b = e.getBoundingClientRect(); return [b.top + 4, b.bottom - 4].every((y) => e.contains(document.elementFromPoint(b.left + b.width / 2, y))) })).toBe(true)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+        const { violations } = await new AxeBuilder({ page }).disableRules(["label-content-name-mismatch"]).include("section[aria-label=Choices]").analyze()
+        expect(violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target}`)), `${theme} ${text}`).toEqual([])
+        await page.keyboard.press("Escape")
+        await expect(panel).toHaveCount(0)
+      }
+    }
+    await across.focus()
+    await page.keyboard.type("pts")
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(/\?x=PTS$/)
+    await expect(across).toHaveValue("Points")
+    await (phone ? up.tap() : up.click())
+    const last = list.getByRole("option").last(), name = await last.locator("span").first().textContent()
+    await last.scrollIntoViewIfNeeded()
+    await (phone ? last.tap() : last.click())
+    await expect(up).toHaveValue(name!)
+    expect(await up.evaluate((e) => e === document.activeElement)).toBe(!phone) // the keyboard of a phone is put away
+    await page.reload()
+    await expect(up).toHaveValue(name!)
+    // With little room, such as above the keyboard of a phone, it is on the side with the most.
+    await page.setViewportSize({ width, height: 420 })
+    await up.evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 10))
+    await up.press("ArrowDown")
+    const at = (await list.boundingBox())!
+    expect(at.y).toBeGreaterThanOrEqual(0)
+    expect(at.y + at.height).toBeLessThanOrEqual((await up.boundingBox())!.y)
+    await page.context().close()
+  })
+}
+
 test("Pick a player can be played with the keyboard on a phone, keeps the count, and shows what others picked", async ({ page }) => {
   // The list depends on the date, and a very long name moves the table. So the pair with the shortest names is first.
   await page.route("**/api/pairs", async (route) => {

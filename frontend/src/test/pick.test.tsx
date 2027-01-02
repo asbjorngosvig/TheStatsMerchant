@@ -143,7 +143,7 @@ it("hides who the players are and what others picked until one is picked", async
 
 it.each<[string, Record<string, number>, boolean, string | RegExp]>([
   ["nobody else yet", { 1: 0, 2: 1 }, true, "You are the first to answer this one."],
-  ["nobody at all, because this one did not count", { 1: 0, 2: 0 }, false, "You are the first to answer this one."],
+  ["nobody at all, because this one did not count", { 1: 0, 2: 0 }, false, "No answers to this one yet."],
   ["one other, when this one did not count", { 1: 1, 2: 0 }, false, /100% picked Name1 Last1.* 1 answer\.$/],
   ["two who agree", { 1: 0, 2: 2 }, true, /100% picked Name2 Last2.* 2 answers\.$/],
   ["one against very many", { 1: 1, 2: 1999 }, true, /99% picked Name2 Last2.* 2000 answers\.$/],
