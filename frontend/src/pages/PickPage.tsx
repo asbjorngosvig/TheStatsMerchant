@@ -35,7 +35,7 @@ function Revealed({ player, picked }: { player: Row; picked: boolean }) {
 /** How many percent picked each of the two, in the order of the cards. */
 function Everyone({ pair, picked, split: { answers, counted } }: { pair: Pair; picked: number; split: Split }) {
   const [left, right] = pair.map((p) => answers[p.id] ?? 0), total = left + right
-  if (total <= Number(counted)) return <p className="pt-1.5 text-center">You are the first to answer this one.</p>
+  if (total <= Number(counted)) return <p className="pt-1.5 text-center">{counted ? "You are the first to answer this one." : "No answers to this one yet."}</p>
   // Nobody has 0% with an answer, or 100% with one against.
   const part = Math.max(Number(left > 0), Math.min(100 - Number(right > 0), Math.round((100 * left) / total))), parts = [part, 100 - part]
   return (
