@@ -27,7 +27,7 @@ function rank(s: StatOption, asked: string[]): number | null {
 
 /** The stats that fit what is typed, the best first. Equally good ones keep their order. */
 export function findStats(stats: StatOption[], text: string): StatOption[] {
-  const asked = words(text.toLowerCase().replace(/(\S)\s+per\s+game\s*$/, "$1") // the names are without it
+  const asked = words(text.toLowerCase().replace(/(\S)(\s+per\s+|\s*\/\s*)(game|36(\s*min(ute)?s?)?|100(\s*poss(ession)?s?)?)\s*$/, "$1") // the names are without it
     .replace(/3[\s-]*(pts?|pointers?)(?![a-z])/g, "3 point ")).map((w) => NICKNAMES[w] ?? w) // "3pt" is also written "three-point"
   if (!asked.length) return []
   return stats.flatMap((s) => { const at = rank(s, asked); return at === null ? [] : [{ s, at }] }).sort((a, b) => a.at - b.at).map(({ s }) => s)

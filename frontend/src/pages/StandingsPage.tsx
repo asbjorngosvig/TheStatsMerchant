@@ -19,7 +19,7 @@ const HEAD = [["W", "Games won"], ["L", "Games lost"], ["W%", "Share of games wo
 export const BELOW: Record<number, string> = { 7: "Play-in", 11: "Out of the playoffs" }
 
 /** Only the nickname where the two tables are beside each other, because there is no room for the city. */
-export function TeamTitle({ name }: { name: string }) {
+function TeamTitle({ name }: { name: string }) {
   const [city, nickname] = teamName(name)
   return <>{city && <span className="xl:hidden">{city} </span>}{nickname}</>
 }

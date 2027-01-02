@@ -120,3 +120,6 @@ it.each([["ppg", "PTS"], ["RPG", "REB"], ["apg", "AST"], ["spg", "STL"], ["bpg",
   const stats = ["BLK", "STL", "AST", "REB", "PTS"].map((id) => ({ id, label: id, name: id }))
   expect(findStats(stats, asked).map((s) => s.label)).toEqual([label])
 })
+it.each(["pts per 36", "pts per 36 minutes", "points per 100 possessions", "points/game", "pts / game"])("leaves out what %s is measured per", (asked) => {
+  expect(findStats([{ id: "PIE", label: "PIE", name: "Player impact", about: "Share of points in a game" }, { id: "PTS", label: "PTS", name: "Points" }], asked)[0]?.id).toBe("PTS")
+})

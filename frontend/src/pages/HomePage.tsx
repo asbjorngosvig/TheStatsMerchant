@@ -14,7 +14,8 @@ import { columnFor, leaders } from "../lib/leaders"
 import { GAME_SCORE } from "../lib/names"
 import { useMyTeam } from "../lib/myteam"
 import { statName } from "../lib/stats"
-import { BELOW, rowOf, TeamTitle } from "./StandingsPage"
+import { teamName } from "../lib/teams"
+import { BELOW, rowOf } from "./StandingsPage"
 
 function Card({ title, to, edge, loaded, children }: { title: string; to: string; edge: string; loaded: Loaded<unknown>; children: ReactNode }) {
   return (
@@ -105,6 +106,7 @@ function Standings() {
       <h2 className="border-b border-line text-center"><Link to="/standings" className="block py-2.5 hover:text-accent">Standings <span aria-hidden className="text-soft">›</span></Link></h2>
       {error ? <p role="alert" className="p-6 text-center text-soft">Could not be loaded. <button className="control ml-1 text-ink" onClick={retry}>Try again</button></p>
         : !data ? <p role="status" className="h-[1220px] pt-10 text-center text-soft md:h-[620px]">Loading…</p>
+        : !data.rows.length ? <p className="p-6 text-center text-soft">There are no standings yet.</p>
         : <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-line">{["East", "West"].map((conference) => (
           <table key={conference} className="w-full self-start max-md:not-first:border-t max-md:not-first:border-line" aria-label={`${conference}ern Conference`}>
             <thead className="text-right [&_th]:caps">
@@ -119,7 +121,7 @@ function Standings() {
                   <th scope="row" className="w-full max-w-0 py-2 pl-4 text-left font-normal">
                     <span className="flex items-center gap-2.5">
                       <span className="w-5 shrink-0 text-right text-soft">{r.conference_rank}</span>
-                      <TeamMark team={r.team} id={r.id} /><NameLink kind="teams" id={r.id} className="truncate font-bold max-sm:hidden"><TeamTitle name={r.name} /></NameLink>{r.id === own && <span className="sr-only">, my team</span>}
+                      <TeamMark team={r.team} id={r.id} /><NameLink kind="teams" id={r.id} className="truncate font-bold max-sm:hidden">{teamName(r.name)[1]}</NameLink>{r.id === own && <span className="sr-only">, my team</span>}
                     </span>
                   </th>
                   <td className="px-1.5 font-semibold">{r.wins}</td><td className="px-1.5 font-semibold">{r.losses}</td>
@@ -145,7 +147,7 @@ export function HomePage() {
         <Search big />
       </MyTeam>
       <BestGames />
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3"><BestPlayers /></div>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3"><BestPlayers /></div>
       <Standings />
     </>
   )
