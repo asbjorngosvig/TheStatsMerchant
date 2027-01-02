@@ -3,8 +3,8 @@
 For every AI tool that works on this project, such as OpenCode with ChatGPT or Claude models.
 
 **Read [CLAUDE.md](CLAUDE.md) in full before you change anything, and follow it.** Its rules are for all tools, not only
-Claude. They are only written there, so that there is one version. [README.md](README.md) has the layout, the commands
-and how everything works.
+Claude. They are only written there, so that there is one version. [README.md](README.md) introduces the
+project, and `docs/` has the details. Start with [docs/development.md](docs/development.md) for layout and commands.
 
 ## Where the rules mention something that you don't have
 

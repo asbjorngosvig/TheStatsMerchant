@@ -18,5 +18,5 @@ for py in "$top/backend/.venv/Scripts/python.exe" "$top/backend/.venv/bin/python
     exit 0
   fi
 done
-echo "pre-push: backend/.venv not found, see README.md" >&2
+echo "pre-push: backend/.venv not found, see docs/development.md" >&2
 exit 1

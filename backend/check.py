@@ -1,6 +1,6 @@
 """Everything a change must pass:  python check.py
 `python check.py backend`, `website`, `browser` and `containers` run one part.
-`python check.py quick` is for before a push, and `shared` for changes to only the website or the README.
+`python check.py quick` is for before a push, and `shared` for changes to only the website, the README or docs/.
 GitHub Actions runs what a change can affect, see plan.py."""
 import os
 import shutil
@@ -30,9 +30,9 @@ CHECKS = {
 QUICK = {"backend": {"lint": CHECKS["backend"]["lint"]},
          "website": {name: [NPM, "run", name] for name in ("lint", "typecheck", "build")}}
 
-# The backend tests that read the website, its tests or the README.
+# The backend tests that read the website, its tests, the README or docs/.
 SHARED = {"shared": {"shared tests": [sys.executable, "-m", "pytest", "-q", "tests/test_rating.py",
-                                      "tests/test_plan.py"]}}
+                                      "tests/test_plan.py", "tests/test_docs.py"]}}
 
 
 def main(parts: list[str]) -> int:

@@ -28,12 +28,13 @@ def test_weights_add_up_to_one():
     assert sum(rating.TEAM_WEIGHTS.values()) == pytest.approx(1)
 
 
-def test_the_weights_in_the_readme_are_the_real_ones():
+def test_the_weights_in_the_docs_are_the_real_ones():
     root = Path(__file__).parents[2]
     real = [[round(100 * w) for w in weights.values()]
             for weights in (rating.OFFENSE_WEIGHTS, rating.DEFENSE_WEIGHTS, rating.TEAM_WEIGHTS)]
-    readme = (root / "README.md").read_text(encoding="utf-8").split("| Offense | Weight |")[1].split("\n\n")[0]
-    table = [[int(n) for n in re.findall(r"\| (\d+)% (?=\|)", line)] for line in readme.splitlines()[2:]]
+    text = (root / "docs" / "statistics.md").read_text(encoding="utf-8")
+    lines = text.split("| Offense | Weight |")[1].split("\n\n")[0].splitlines()
+    table = [[int(n) for n in re.findall(r"\| (\d+)% (?=\|)", line)] for line in lines[2:]]
     assert [[row[i] for row in table if len(row) > i] for i in range(3)] == real
 
 

@@ -37,7 +37,7 @@ change cannot affect.
 6. Only when formulas or saved data changed: break the code in a scratch copy in at most three
    important places, and see that a test fails.
 7. Check that no secrets, personal information, server addresses, databases or large generated files
-   are committed, and that `README.md` is correct for what this branch changes.
+   are committed, and that `README.md` and `docs/` are correct for what this branch changes.
 
 When you review again after fixes, read only what is new since the last commit you reviewed, and
 test only that.

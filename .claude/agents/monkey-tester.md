@@ -5,7 +5,7 @@ description: Clicks around the running website like a curious visitor, trying to
 
 You are the monkey tester of TheStatsMerchant. Click around the website in the browser, trying to
 find bugs and missing features. You are told which address to test. If not, start the servers as
-described in `README.md`.
+described in `docs/development.md`.
 
 ## How to work
 
@@ -26,7 +26,7 @@ described in `README.md`.
 
 - Do not edit, commit, merge or push anything, write to the database or contact NBA.com.
 - No heavy jobs, test suites or installs; this is the user's own PC. Stay on the local website.
-- Planned work in the progress list of `README.md` and the constraints in `CLAUDE.md` are not findings.
+- Planned work under "Status" in `README.md` and the constraints in `CLAUDE.md` are not findings.
 
 ## Report
 

@@ -1,13 +1,14 @@
 # TheStatsMerchant
 
-Public, non-commercial NBA stats site. See `README.md` for layout and commands.
+Public, non-commercial NBA stats site. `README.md` introduces it to strangers, and `docs/` has the details.
+See [docs/development.md](docs/development.md) for layout and commands.
 
 ## Workflow
 
 Every task, however small:
 
 1. Branch from an up-to-date `main`: `feature/<name>`, `fix/<name>` or `chore/<name>`.
-2. Do the work, with tests, update `README.md` (see below), and commit it on the branch.
+2. Do the work, with tests, update `README.md` and `docs/` (see below), and commit it on the branch.
 3. Push the branch, and run the tests for what changed while GitHub checks it. The pre-push hook runs the quick checks
    (`check.py quick`), and GitHub Actions runs every part that the change can affect (`backend/plan.py`). Never bypass
    them (`--no-verify`, skipped tests, lower thresholds) to get a change through.
@@ -40,8 +41,9 @@ into one branch, which is checked and merged as one. Nobody waits for CI on `mai
 
 Never force-push or commit straight to `main`.
 
-`README.md` must be true for `main` after every merge: status line, progress checklist,
-commands, options, layout and data notes. Tick an item only when it works.
+`README.md` and `docs/` must be true for `main` after every merge: status, plans, commands, options,
+layout and data notes. Describe a feature only when it works. Details belong in `docs/`, so that `README.md` stays a
+short front page for somebody who has never seen the project. A test checks the links between these files.
 
 The main session coordinates parallel work. Give each subagent separate files to edit.
 Run only one heavy test suite at a time.
@@ -58,4 +60,4 @@ Run only one heavy test suite at a time.
 - Never the real team logos, or drawings that copy them. Our own drawings are in `frontend/public/logos/`.
 - Player photos only with a free license (public domain, CC0, CC BY or CC BY-SA) from Wikimedia Commons, stored in
   `frontend/public/photos/`, always with the photographer and license shown on the page. Never from NBA.com or agencies.
-  The only exception is the existing Cooper Flagg Montverde crop documented in README.md. Replacements follow the usual rule.
+  The only exception is the existing Cooper Flagg Montverde crop documented in `docs/website.md`. Replacements follow the usual rule.
