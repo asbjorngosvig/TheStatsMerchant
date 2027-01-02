@@ -525,8 +525,8 @@ On GitHub, `backend/plan.py` decides what runs for a push:
 |---|---|
 | A branch that changed code of the backend, the server or the checks, packages, both sides, or anything not below | Everything |
 | Only tests of the backend | `backend` |
-| Only the website, in `frontend/src` or `frontend/public` | `website`, `browser`, `containers` and `shared`, the backend tests that read the website or the README |
-| Only tests of the website | `website`, and `browser` if they are browser tests |
+| Only the website, in `frontend/src` or `frontend/public` | `website`, `browser`, `containers` and `shared`, the backend tests that read the website, its tests or the README |
+| Only tests of the website | `website` and `shared`, and `browser` if they are browser tests |
 | Only the README | `shared` |
 | Only the rules for AI tools, or `reports/` | None |
 | A merge into `main` with exactly the files of a branch that passed | None, because they passed already |

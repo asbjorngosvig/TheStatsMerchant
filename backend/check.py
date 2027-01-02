@@ -30,8 +30,9 @@ CHECKS = {
 QUICK = {"backend": {"lint": CHECKS["backend"]["lint"]},
          "website": {name: [NPM, "run", name] for name in ("lint", "typecheck", "build")}}
 
-# The backend tests that read the website or the README.
-SHARED = {"shared": {"shared tests": [sys.executable, "-m", "pytest", "-q", "tests/test_rating.py"]}}
+# The backend tests that read the website, its tests or the README.
+SHARED = {"shared": {"shared tests": [sys.executable, "-m", "pytest", "-q", "tests/test_rating.py",
+                                      "tests/test_plan.py"]}}
 
 
 def main(parts: list[str]) -> int:

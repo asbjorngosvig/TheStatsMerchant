@@ -15,7 +15,7 @@ import urllib.request
 from fnmatch import fnmatchcase
 
 PARTS = ("backend", "shared", "website", "containers", "browser")
-# `shared` has the few backend tests that read the website or the README. They are part of `backend` too.
+# `shared` has the few backend tests that read the website, its tests or the README. They are part of `backend` too.
 EVERYTHING = frozenset(PARTS) - {"shared"}
 # The first match counts, and * also matches folders. A file that is not here, such as all code of the backend, needs
 # everything. test_plan.py fails when a test begins to read files that it did not read before.
@@ -28,8 +28,8 @@ RULES = [
     (".claude/agents/*.md", set()),
     ("reports/*.md", set()),
     ("backend/tests/test_*.py", {"backend"}),
-    ("frontend/src/test/*", {"website"}),
-    ("frontend/browser/*", {"website", "browser"}),
+    ("frontend/src/test/*", {"shared", "website"}),
+    ("frontend/browser/*", {"shared", "website", "browser"}),
     ("frontend/src/*", {"shared", "website", "containers", "browser"}),
     ("frontend/public/*", {"shared", "website", "containers", "browser"}),
 ]

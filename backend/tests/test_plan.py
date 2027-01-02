@@ -22,8 +22,8 @@ SITE = {"shared", "website", "containers", "browser"}
     (["README.md"], {"shared"}),
     (["backend/tests/test_api.py"], {"backend"}),
     (["backend/tests/test_api.py", "README.md"], {"backend"}),  # which has the shared ones
-    (["frontend/src/test/lib.test.ts"], {"website"}),
-    (["frontend/browser/use.spec.ts"], {"website", "browser"}),
+    (["frontend/src/test/lib.test.ts"], {"shared", "website"}),
+    (["frontend/browser/use.spec.ts"], {"shared", "website", "browser"}),
     (["frontend/src/pages/HomePage.tsx", "frontend/src/test/pages.test.tsx", "README.md"], SITE),
     (["frontend/public/photos/2544.webp"], SITE),
     # Statistics, database, API, server and the checks themselves, also together with something harmless.
@@ -53,6 +53,15 @@ def test_what_a_change_can_affect(files, parts):
     assert plan.needed(files[::-1]) == parts
 
 
+def test_every_file_of_the_website_gets_the_tests_that_read_it():
+    """Those are test_rating.py and the next test here, which both belong to the backend."""
+    assert {"tests/test_rating.py", f"tests/{Path(__file__).name}"} <= set(check.SHARED["shared"]["shared tests"])
+    files = [f.relative_to(ROOT).as_posix() for folder in ("src", "browser", "public")
+             for f in (ROOT / "frontend" / folder).rglob("*") if f.is_file()]
+    assert {"frontend/src/lib/pick.ts", "frontend/src/test/site.tsx", "frontend/browser/check.ts"} <= set(files)
+    assert [f for f in files if not plan.needed([f]) & {"shared", "backend"}] == []
+
+
 def test_only_known_tests_read_files_of_other_parts():
     """When this fails, a test reads something new: see that plan.py runs it when that changes, then add it here."""
     def found(folder, names, words):
@@ -63,7 +72,6 @@ def test_only_known_tests_read_files_of_other_parts():
     assert found("backend/tests", ["*.py"], outside) - {here} == {
         "test_rating.py",  # in `shared`
         "demo.py", "test_leaderboard_parity.py"}  # groups.json and leaderboards.json, which need everything
-    assert check.SHARED["shared"]["shared tests"][-1] == "tests/test_rating.py"
     assert found("backend/nbastats", ["*.py"], r"frontend|read_text\(.*README") == {"leaderboards.py"}
     # Code of the backend and the server needs everything, but its tests, documents and the rules do not.
     for folder in ("frontend/src", "frontend/browser"):
@@ -273,7 +281,7 @@ def test_shared_checks_are_not_run_twice(monkeypatch):
     monkeypatch.setattr(check.subprocess, "run", lambda c, **_: ran.append(c) or SimpleNamespace(returncode=0))
     monkeypatch.setattr(check, "WEBSITE", ROOT)  # has no node_modules
     check.main(["shared"])
-    assert ran == [[sys.executable, "-m", "pytest", "-q", "tests/test_rating.py"]]
+    assert ran == [[sys.executable, "-m", "pytest", "-q", "tests/test_rating.py", "tests/test_plan.py"]]
     ran.clear()
     check.main(["backend"])
     assert ran == list(check.CHECKS["backend"].values())
