@@ -193,7 +193,8 @@ class Season:
 
     def table(self, table: str) -> list[dict]:
         """A whole table. Shared between requests, so never change it."""
-        load = {"calc_player": self.players_with_more, "calc_team": self.rated_teams}.get(table)
+        load = {"calc_player": self.players_with_more, "calc_team": self.rated_teams,
+                "player_track_passing": self.passing}.get(table)
         return self.cached("rows", table, load or (lambda: self.rows(table)))
 
     def rated_teams(self) -> list[dict]:
@@ -202,6 +203,15 @@ class Season:
             return teams  # the ratings are about whole seasons, and need the last games
         ratings = rating.team_ratings(teams, games)
         return [{**t, "RATING": ratings[t["TEAM_ID"]]} for t in teams]
+
+    def passing(self) -> list[dict]:
+        """The passing stats of players, with the points per game they scored or assisted."""
+        points = {p["PLAYER_ID"]: p.get("PTS_PG") for p in self.rows("calc_player")}
+
+        def created(r):
+            own, assisted = points.get(r.get("PLAYER_ID")), r.get("AST_POINTS_CREATED")
+            return None if own is None or assisted is None else round(own + assisted, 1)
+        return [{**r, "PTS_CREATED": created(r)} for r in self.rows("player_track_passing")]
 
     def players_with_more(self) -> list[dict]:
         """The calculated stats of players, with what depends on more than the season: ratings and Real 3P%."""

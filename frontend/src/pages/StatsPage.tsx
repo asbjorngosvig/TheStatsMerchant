@@ -6,16 +6,13 @@ import { Choices } from "../components/Choices"
 import { PeriodChoice } from "../components/PeriodChoice"
 import { Failed, Loading, PageHead, usePageTitle } from "../components/Page"
 import { join, StatsTable } from "../components/StatsTable"
-import { NameLink } from "../components/Names"
 import { Tabs } from "../components/Tabs"
-import { TeamMark } from "../components/TeamMark"
 import { useApi, useApiAll, type Kind, type StandingRow, type Table } from "../lib/api"
 import { useAddress } from "../lib/address"
 import { usePeriod, withColumns } from "../lib/period"
-import { format, unit } from "../lib/format"
 import { plain } from "../lib/plain"
 import { DIRECTORY } from "../lib/searchPages"
-import { CATEGORIES, columnsOf, formatOf, groupsNeeded, MODES, MODES_FOR, statName, type Mode } from "../lib/stats"
+import { CATEGORIES, columnsOf, groupsNeeded, MODES, MODES_FOR, type Mode } from "../lib/stats"
 
 export function StatsPage({ kind }: { kind: Kind }) {
   const isPlayers = kind === "players"
@@ -93,27 +90,11 @@ export function StatsPage({ kind }: { kind: Kind }) {
     // Nobody with that name may mean a team: "sixers" among the players.
     return all.filter((r) => ids.length ? ids.includes(r.id) : isPlayers && teamIds.includes(r.team_id as number))
   }, [all, exact, guess.data, kind, isPlayers])
-  // Only those who are ranked can be featured, so nobody is the best with a few lucky shots.
-  const first = useMemo(() => {
-    const stat = statName(sorted, mode), sign = sorting[0].desc ? -1 : 1
-    const known = rows.filter((r) => typeof r[stat] === "number" && r.percentiles?.[stat] != null)
-    return known.length ? known.reduce((a, b) => (sign * ((b[stat] as number) - (a[stat] as number)) < 0 ? b : a)) : undefined
-  }, [rows, sorted, mode, sorting[0].desc])
 
   return (
     <>
       <PageHead title={isPlayers ? "Player stats" : "Team stats"}
         text={isPlayers && <Link to={DIRECTORY} className="text-accent hover:underline">All current and former players</Link>}
-        feature={first && (
-          <div title={sorted.title} className="relative text-right max-sm:hidden">
-            <span className="caps block">{sorted.plain ? (sorting[0].desc ? "Highest" : "Lowest") : sorting[0].desc === !sorted.low ? "Best in" : "Last in"} {sorted.label}</span>
-            <span className="mt-1 flex items-center gap-2.5">
-              <TeamMark letters={kind === "players"} team={first.team} id={kind === "teams" ? first.id : first.team_id} />
-              <NameLink row kind={kind} id={first.id} className="font-bold">{first.name}</NameLink>
-              <strong className="text-[22px] leading-none tabular-nums">{format(first[statName(sorted, mode)], formatOf(sorted, mode))}{unit(sorted.format)}</strong>
-            </span>
-          </div>
-        )}
         tabs={<Tabs label="Category" options={CATEGORIES[kind].map((c) => [c.id, c.name])} value={chosen.id} onChange={openTab} />} />
       <div className="panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">

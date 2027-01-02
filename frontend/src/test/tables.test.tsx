@@ -25,30 +25,12 @@ it("shows playing time and whole totals", async () => {
   expect(cells(/Ann/).slice(0, 3)).toEqual(["30", "–", "917"])
 })
 
-it("features the best in the chosen stat, or the last when sorted the other way", async () => {
-  open("/players?sort=PTS")
-  expect((await screen.findByText(/Best in PTS/)).parentElement!.textContent).toContain("Bo Berg30.0")
-  await userEvent.click(screen.getByRole("button", { name: /^PTS/ }))
-  expect(screen.getByText(/Last in PTS/).parentElement!.textContent).toContain("Ann Čapek20.0")
-  await userEvent.click(screen.getByRole("button", { name: /^TOV/ }))
-  expect(screen.getByText(/Best in TOV/).parentElement!.textContent).toContain("Bo Berg1.0")
-})
-
-it("puts players with too few shots last, and does not feature them", async () => {
+it("puts players with too few shots last", async () => {
   open("/players?view=shooting&sort=FG3_PCT")
   await waitFor(() => expect(names()).toEqual(["Ann Čapek", "Bo Berg"])) // Bo made 1 of 1, which is too few to be ranked
-  expect(screen.getByText(/Best in 3P%/).parentElement!.textContent).toContain("Ann Čapek40.0%")
   expect(screen.getByTitle(/^3P% 100.0%, not ranked: too few minutes or shots/)).toBeTruthy()
   await userEvent.click(screen.getByRole("button", { name: /^3P%/ })) // worst first
   expect(names()).toEqual(["Ann Čapek", "Bo Berg"])
-  cleanup()
-  open("/players?sort=GP")
-  expect((await screen.findByText(/Highest GP/)).parentElement!.textContent).toContain("Ann Čapek")
-})
-
-it("features a team in every percentage, since all teams take enough shots", async () => {
-  open("/teams?view=defense&sort=DEF_RIM_FG_PCT")
-  expect((await screen.findByText(/Best in Rim FG%/)).parentElement!.textContent).toContain("Team 160.0%")
 })
 
 it("lists the best defense first, although its number is the lowest", async () => {
@@ -236,7 +218,7 @@ it.each(["/players", "/players?all=1&sort=RATING&order=asc"])("defaults to highe
   await waitFor(() => expect(names()).toEqual(["Bo Berg", "Ann Čapek"]))
   expect(screen.getByRole("columnheader", { name: /^PTS/ }).getAttribute("aria-sort")).toBe("descending")
   expect(screen.queryByRole("columnheader", { name: /^(Tier|RTG|OFF|DEF)$/ })).toBeNull()
-  expect(screen.getByText("Best in PTS").parentElement!.textContent).toContain("Bo Berg30.0")
+  expect(screen.getAllByRole("link", { name: "Bo Berg" })).toHaveLength(1) // in the table, and not also above it
   expect(fake.asked.filter((url) => url.startsWith("/api/players?")).join()).not.toContain("RATING")
 })
 

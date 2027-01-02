@@ -23,20 +23,22 @@ it("shows the score, the records and the points of every period, with the visiti
 it("shows the players of each team, with the team in the last row", async () => {
   open(page)
   const box = within(await screen.findByRole("region", { name: "Box score of Team 1" })).getAllByRole("row").map(texts)
-  expect(box[0].slice(0, 3)).toEqual(["Player", "MIN▼", "PTS"])
+  expect(box[0].slice(0, 3)).toEqual(["Player", "MIN", "PTS▼"])
   expect(box.slice(1)).toEqual([["Ann Čapek", "30", "31", "9", "4", "1", "0", "3", "10-20", "3-8", "0-0", "2", "7", "2", "55.0", "25.5", "+6"],
     ["Team", "", "101", "9", "4", "1", "0", "9", "10-20", "3-8", "0-0", "2", "7", "2", "55.0", "–", "+2"]])
   expect(screen.getByRole("link", { name: "Bo Berg" }).getAttribute("href")).toBe("/players/12")
 })
 
 it("sorts the players of one team by the stat that is pressed, with the team still last", async () => {
-  const player = (id: number, name: string, REB: number, TS_PCT: number | null, FG3M: number) => ({ id, name, stats: { ...PLAYED.home.players[0].stats, REB, TS_PCT, FG3M, FG3A: 9 - FG3M } })
-  fake.game = { ...PLAYED, home: { ...PLAYED.home, players: [player(1, "Ann", 5, null, 0), player(2, "Bo", 11, 0.4, 4), player(3, "Cy", 5, 0.7, 2)] } }
+  const player = (id: number, name: string, REB: number, TS_PCT: number | null, FG3M: number, PTS: number) => ({ id, name, stats: { ...PLAYED.home.players[0].stats, REB, TS_PCT, FG3M, FG3A: 9 - FG3M, PTS, MIN: 40 - PTS } })
+  fake.game = { ...PLAYED, home: { ...PLAYED.home, players: [player(1, "Ann", 5, null, 0, 8), player(2, "Bo", 11, 0.4, 4, 9), player(3, "Cy", 5, 0.7, 2, 21)] } }
   open(page)
   const box = within(await screen.findByRole("region", { name: "Box score of Team 1" }))
   const names = () => box.getAllByRole("rowheader").map((r) => r.textContent)
   const press = (name: string) => userEvent.click(box.getByRole("button", { name }))
   const direction = (name: string) => box.getByRole("columnheader", { name }).getAttribute("aria-sort")
+  expect([names(), direction("PTS"), direction("MIN")]).toEqual([["Cy", "Bo", "Ann", "Team"], "descending", null]) // the most points first, although they played the least
+  await press("MIN")
   expect([names(), direction("MIN")]).toEqual([["Ann", "Bo", "Cy", "Team"], "descending"])
   await press("REB")
   expect([names(), direction("REB"), direction("MIN")]).toEqual([["Bo", "Ann", "Cy", "Team"], "descending", null])
@@ -48,7 +50,7 @@ it("sorts the players of one team by the stat that is pressed, with the team sti
   expect(names()).toEqual(["Bo", "Cy", "Ann", "Team"]) // without a percentage still last
   await press("3P")
   expect(names()).toEqual(["Bo", "Cy", "Ann", "Team"]) // by those made, not by those taken
-  expect(within(screen.getByRole("region", { name: "Box score of Team 2" })).getByRole("columnheader", { name: "MIN" }).getAttribute("aria-sort")).toBe("descending")
+  expect(within(screen.getByRole("region", { name: "Box score of Team 2" })).getByRole("columnheader", { name: "PTS" }).getAttribute("aria-sort")).toBe("descending")
 })
 
 it("puts the leaders of both teams beside each other, with those who have as many", async () => {
@@ -60,11 +62,11 @@ it("puts the leaders of both teams beside each other, with those who have as man
   const card = within(await screen.findByRole("list", { name: "Game leaders" }))
   expect(card.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Points", "Assists", "Rebounds", "Stocks"])
   const sides = (name: string) => texts(within(card.getByRole("listitem", { name })).getByRole("heading").parentElement!.nextElementSibling as HTMLElement)
-  expect(sides("Points")).toEqual(["BV28B. van Berg12-21 FG, 3-6 FT", "C27Cy+110-20 FG, 0-0 FT"])
-  expect(sides("Assists")).toEqual(["AE7A. Ek3 TOV, 30 MIN", "C6Cy2 TOV, 38 MIN"])
-  expect(sides("Rebounds")[0]).toBe("BV9B. van Berg7 DREB, 2 OREB")
-  expect(sides("Stocks")).toEqual(["–", "C3Cy1 STL, 2 BLK"]) // nobody leads with none
-  expect(document.querySelector("main img, img[src^='/photos']")).toBeNull() // initials, also for 203999, who has a photo
+  expect(sides("Points")).toEqual(["28B. van Berg12-21 FG, 3-6 FT", "27Cy+110-20 FG, 0-0 FT"])
+  expect(sides("Assists")).toEqual(["7A. Ek3 TOV, 30 MIN", "6Cy2 TOV, 38 MIN"])
+  expect(sides("Rebounds")[0]).toBe("9B. van Berg7 DREB, 2 OREB")
+  expect(sides("Stocks")).toEqual(["–", "3Cy1 STL, 2 BLK"]) // nobody leads with none
+  expect(document.querySelector("main img, img[src^='/photos']")).toBeNull() // only numbers and names, also for 203999, who has a photo
   expect(card.getByTitle("As many: Di Roy")).toBeTruthy()
   expect(card.getAllByRole("link", { name: "B. van Berg" })[0].getAttribute("href")).toBe("/players/2")
   const strong = (name: string) => [...card.getByRole("listitem", { name }).querySelectorAll("strong")].map((e) => e.className.includes("font-extrabold"))

@@ -756,6 +756,22 @@ def test_shots_of_one_kind_need_one_attempt_per_team_game(get, con):
     assert get("/players/101/stats/track_efficiency")["stats"]["DRIVE_FG_PCT"]["rank"] is None
 
 
+def test_points_created_are_own_points_and_those_from_assists(get, con):
+    """PTS per game + AST_POINTS_CREATED. Empty when one of the two is unknown."""
+    con.execute("UPDATE calc_player SET PTS_PG = 20.46 WHERE PLAYER_ID = 101")
+    con.execute("UPDATE calc_player SET PTS_PG = 25.0 WHERE PLAYER_ID = 102")
+    con.commit()
+    save(con, "player_track_passing", [
+        {"PLAYER_ID": p, "PLAYER_NAME": "x", "GP": 15, "AST_POINTS_CREATED": a}
+        for p, a in ((101, 12.3), (102, 0.0), (103, None), (999, 5.0))])  # 999 has no games in the game logs
+    save(con, "team_track_passing", [{"TEAM_ID": 1, "TEAM_NAME": "x", "GP": 15, "AST_POINTS_CREATED": 60.0}])
+    rows = get("/players", group="track_passing", columns="PTS_CREATED", sort="PTS_CREATED")["rows"]
+    assert [(r["id"], r["PTS_CREATED"]) for r in rows] == [(101, 32.8), (102, 25.0), (103, None), (999, None)]
+    own = get("/players/101/stats/track_passing")["stats"]["PTS_CREATED"]
+    assert (own["value"], own["rank"], own["of"]) == (32.8, 1, 2)
+    assert "PTS_CREATED" not in get("/teams/1/stats/track_passing")["stats"]
+
+
 def test_no_percentage_without_a_shot(get, con):
     save(con, "player_shot_zones", [{"PLAYER_ID": p, "PLAYER_NAME": "x", "MID_RANGE_FGA": a, "MID_RANGE_FG_PCT": 0.0}
                                     for p, a in ((101, 0), (102, 20))])

@@ -128,7 +128,8 @@ export const CATEGORIES: Record<Kind, Category[]> = {
     { id: "playmaking", name: "Playmaking", sort: "AST", sections: [
       { ...playmaking[0], columns: [...playmaking[0].columns,
         col("AST_PCT", "AST%", "Share of teammates' baskets assisted while on the court", "percent")] },
-      ...playmaking.slice(1)] },
+      { ...playmaking[1], columns: [...playmaking[1].columns, passing("PTS_CREATED", "PTS created", "Points scored plus points from assists")] },
+      ...playmaking.slice(2)] },
     { id: "rebounding", name: "Rebounding", sort: "REB", sections: [rebounding[0],
       { ...rebounding[1], columns: [col("REB_PCT", "REB%", "Share of possible rebounds grabbed while on the court", "percent"),
         ...rebounding[1].columns] }, rebounding[2]] },

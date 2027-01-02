@@ -20,7 +20,7 @@ export const FULL_NAMES: Record<string, string> = {
   REB_PCT: "Rebound percentage", OREB_PCT: "Offensive rebound percentage", DREB_PCT: "Defensive rebound percentage",
   OPP_EFG_PCT: "Opponents' effective field goal percentage", OPP_TOV_PCT: "Opponents' turnover percentage", OPP_TOV: "Opponents' turnovers",
   OPP_FTM_RATE: "Opponents' free throw rate", OPP_FG_PCT: "Opponents' field goal percentage", OPP_FG3_PCT: "Opponents' three-point percentage",
-  POTENTIAL_AST: "Potential assists", SECONDARY_AST: "Secondary assists", AST_POINTS_CREATED: "Points created by assists",
+  POTENTIAL_AST: "Potential assists", SECONDARY_AST: "Secondary assists", AST_POINTS_CREATED: "Points created by assists", PTS_CREATED: "Points created",
   CATCH_SHOOT_FGA: "Catch-and-shoot attempts", CATCH_SHOOT_EFG_PCT: "Catch-and-shoot effective field goal percentage",
   PULL_UP_FGA: "Pull-up attempts", PULL_UP_EFG_PCT: "Pull-up effective field goal percentage",
   RESTRICTED_AREA_FGA: "Attempts at the rim", RESTRICTED_AREA_FG_PCT: "Field goal percentage at the rim",
