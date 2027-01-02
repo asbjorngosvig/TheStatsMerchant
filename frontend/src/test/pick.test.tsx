@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Row } from "../lib/api"
-import { addResult, forgetResults, nextPair, preferred, readResults, type Pair, type Pairs } from "../lib/pick"
+import { addResult, forgetResults, nextPair, readResults, type Pair, type Pairs } from "../lib/pick"
 import { address, fake, open } from "./site"
 
 const player = (id: number, RATING: number, changes: object = {}): Row => ({ id, name: `Name${id} Last${id}`, team_id: 1, team: "BOS", RATING,
@@ -24,11 +24,10 @@ it("goes through the pairs in the order of the list, which is the same for every
   expect(ids(nextPair(data, ["1-3"]))).toEqual([2, 4]) // the first one without them
 })
 
-it("puts the better one on either side", () => {
+it("randomizes which player is on the left", () => {
   const data = list([[1, 2]], player(1, 60), player(2, 64))
   expect([0, 0.9].map((random) => nextPair(data, [], () => random)!.map((p) => p.id))).toEqual([[1, 2], [2, 1]])
   expect(ids(nextPair(data, ["1-2"]))).toEqual([1, 2]) // with only one pair there is no other way
-  expect([preferred([player(1, 60), player(2, 64)]), preferred([player(1, 60), player(2, 56)])]).toEqual([1, 0])
 })
 
 it("has no pair without a list, or without the players", () => {
@@ -37,26 +36,27 @@ it("has no pair without a list, or without the players", () => {
 
 it("keeps the results in the browser, and remembers the latest 1000 pairs", () => {
   const pair: Pair = [player(9, 64), player(2, 60)]
-  expect(addResult(pair, true)).toEqual({ rounds: 1, agreed: 1, seen: ["2-9"] })
-  expect(addResult(pair, false)).toEqual({ rounds: 2, agreed: 1, seen: ["2-9", "2-9"] })
+  expect(addResult(pair)).toEqual({ rounds: 1, seen: ["2-9"] })
+  expect(addResult(pair)).toEqual({ rounds: 2, seen: ["2-9", "2-9"] })
   expect(readResults()).toEqual(JSON.parse(localStorage.getItem("pick-a-player")!))
   localStorage.setItem("pick-a-player", JSON.stringify({ rounds: 1000, agreed: 10, seen: Array(1000).fill("1-2") }))
-  const after = addResult(pair, true)
-  expect([after.rounds, after.agreed, after.seen.length, after.seen.at(-1)]).toEqual([1001, 11, 1000, "2-9"])
+  const after = addResult(pair)
+  expect([after.rounds, after.seen.length, after.seen.at(-1)]).toEqual([1001, 1000, "2-9"])
+  expect(JSON.parse(localStorage.getItem("pick-a-player")!)).not.toHaveProperty("agreed")
 })
 
 it("goes on from the results of when it was called Blind test", () => {
   localStorage.setItem("blind-test", '{"rounds":5,"agreed":3,"seen":["3-4"]}')
-  expect(readResults()).toEqual({ rounds: 5, agreed: 3, seen: ["3-4"] })
-  expect(addResult([player(1, 60), player(2, 64)], true)).toEqual({ rounds: 6, agreed: 4, seen: ["3-4", "1-2"] })
+  expect(readResults()).toEqual({ rounds: 5, seen: ["3-4"] })
+  expect(addResult([player(1, 60), player(2, 64)])).toEqual({ rounds: 6, seen: ["3-4", "1-2"] })
   expect([readResults().rounds, localStorage.getItem("blind-test")]).toEqual([6, null])
 })
 
-it.each(["", "{", "null", "7", "[]", '{"rounds":1}', '{"rounds":1,"agreed":2,"seen":[]}', '{"rounds":1,"agreed":-1,"seen":[]}', '{"rounds":"1","agreed":1,"seen":[]}', '{"rounds":1,"agreed":1,"seen":[3,null]}', '{"rounds":1,"agreed":1,"seen":"1-2"}'])(
+it.each(["", "{", "null", "7", "[]", '{"rounds":1}', '{"rounds":1.5,"seen":[]}', '{"rounds":-1,"seen":[]}', '{"rounds":"1","seen":[]}', '{"rounds":1,"seen":[3,null]}', '{"rounds":1,"seen":"1-2"}'])(
   "starts again when %j is stored", (stored) => {
     localStorage.setItem("pick-a-player", stored)
-    expect(readResults()).toEqual({ rounds: 0, agreed: 0, seen: [] })
-    expect(addResult([player(1, 60), player(2, 64)], true)).toEqual({ rounds: 1, agreed: 1, seen: ["1-2"] })
+    expect(readResults()).toEqual({ rounds: 0, seen: [] })
+    expect(addResult([player(1, 60), player(2, 64)])).toEqual({ rounds: 1, seen: ["1-2"] })
     expect(JSON.parse(localStorage.getItem("pick-a-player")!).rounds).toBe(1)
   })
 
@@ -87,16 +87,17 @@ it("hides who the players are and what others picked until one is picked", async
   const before = numbers()
   await userEvent.click(screen.getByRole("button", { name: first ? "Player B" : "Player A" }))
   expect(numbers()).toEqual(before)
-  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Our rating agrees, 64 to 60")
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("You picked First Hidden")
+  expect(page.outerHTML).not.toMatch(/>6[04]<|rating|agreed/i)
   const card = within(screen.getByRole("region", { name: "First Hidden" }))
   expect(card.getByRole("link", { name: "First Hidden" }).getAttribute("href")).toBe("/players/2544")
   expect(card.getByRole("link", { name: "BOS" }).getAttribute("href")).toBe("/teams/1")
-  expect([card.getByText("64"), card.getByText("Your pick")]).toHaveLength(2)
+  expect(card.getByText("Your pick")).toBeTruthy()
   expect(page.querySelector('img[src="/photos/2544.webp"]')).toBeTruthy()
   expect(screen.getByText(/Photo of First Hidden/).textContent).toBe("Photo of First Hidden: Erik Drost, CC BY 2.0, cropped")
   expect(screen.queryByText(/Photo of Second Secret/)).toBeNull()
   expect(within(screen.getByRole("region", { name: "Second Secret" })).queryByText("Your pick")).toBeNull()
-  expect(screen.getByText("1 of 1")).toBeTruthy()
+  expect(screen.getByText("1 pick")).toBeTruthy()
 
   // 9 of 12 is 75%, in the order of the cards.
   const parts = ["75% picked First Hidden", "25% picked Second Secret"]
@@ -131,8 +132,8 @@ it.each(["the server fails", "the connection fails", "it is not JSON"])("goes on
   })
   await pick(2)
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
-  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Our rating agrees, 64 to 60")
-  expect([screen.getByText("1 of 1"), screen.queryByRole("alert"), screen.queryByText(/first to answer|%\s|answers/)]).toEqual([expect.anything(), null, null])
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("You picked Name2 Last2")
+  expect([screen.getByText("1 pick"), screen.queryByRole("alert"), screen.queryByText(/first to answer|%\s|answers/)]).toEqual([expect.anything(), null, null])
   await userEvent.click(screen.getByRole("button", { name: "Next pair" }))
   expect(numbers().slice(0, 2).sort()).toEqual(["3.0", "4.0"])
 })
@@ -141,7 +142,7 @@ it("does not send an answer again after a reload or in another tab, but still sh
   answer([[1, 2]], player(1, 60), player(2, 64))
   everyone({ 1: 1, 2: 3 })
   await start()
-  addResult([player(1, 60), player(2, 64)], true) // the other tab, or the time before
+  addResult([player(1, 60), player(2, 64)]) // the other tab, or the time before
   await pick(1)
   expect(await screen.findByText(/75% picked Name2 Last2.* 4 answers/)).toBeTruthy()
   expect(fake.sent).toEqual([{ pair: expect.arrayContaining([1, 2]), choice: null }])
@@ -171,21 +172,18 @@ it("does not show the numbers of the pair before", async () => {
   expect(screen.getByText(/75% picked Name4 Last4/)).toBeTruthy()
 })
 
-it("can be played with the keyboard, and counts how often the rating agrees", async () => {
+it("can be played with the keyboard, and counts every pick", async () => {
   answer([[1, 2], [3, 4]], player(1, 60), player(2, 64), player(3, 80), player(4, 84))
   await start()
-  expect(screen.queryByText(/ of \d/)).toBeNull() // no count before the first pick
-  let agreed = 0
+  expect(screen.queryByText(/^\d+ picks?$/)).toBeNull()
   for (let round = 1; round <= 2; round++) {
     screen.getByRole("button", { name: "Player A" }).focus()
     await userEvent.keyboard("{Enter}")
     const names = screen.getAllByRole("region", { name: /^Name/ }).map((r) => r.getAttribute("aria-label")!)
-    const right = /Name[24]/.test(names[0]), [high, low] = round === 1 ? [64, 60] : [84, 80]
-    agreed += Number(right)
     const heading = screen.getByRole("heading", { level: 2 })
-    expect(heading.textContent).toBe(right ? `Our rating agrees, ${high} to ${low}` : `Our rating prefers ${names[1]}, ${high} to ${low}`)
+    expect(heading.textContent).toBe(`You picked ${names[0]}`)
     expect(document.activeElement).toBe(heading)
-    expect(screen.getByText(`${agreed} of ${round}`)).toBeTruthy()
+    expect(screen.getByText(round === 1 ? "1 pick" : "2 picks")).toBeTruthy()
     await userEvent.tab()
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Next pair" }))
     await userEvent.keyboard("{Enter}")
@@ -203,10 +201,10 @@ it("works when the browser stores nothing, also after a visit to another page", 
   answer([[1, 2]], player(1, 60), player(2, 64))
   await start()
   await pick(1)
-  expect(screen.getByText("0 of 1")).toBeTruthy()
+  expect(screen.getByText("1 pick")).toBeTruthy()
   await userEvent.click(screen.getByRole("link", { name: "Standings" }))
   await userEvent.click(screen.getByRole("link", { name: "Pick a player" }))
-  expect(await screen.findByText("0 of 1")).toBeTruthy()
+  expect(await screen.findByText("1 pick")).toBeTruthy()
   await pick(1)
   expect(fake.sent).toMatchObject([{ choice: 1 }, { choice: null }])
 })

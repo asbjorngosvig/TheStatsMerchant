@@ -105,14 +105,14 @@ def website():
     check("XML sitemap", code == 200 and "xml" in headers["Content-Type"])
     urls = [node.text for node in ET.fromstring(xml).findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
     check("core destinations", len(set(urls)) == len(urls) and {origin + p for p in
-          ("/", "/players", "/teams", "/leaders/players", "/glossary", "/ratings")} <= set(urls))
+          ("/", "/players", "/teams", "/leaders/players", "/glossary")} <= set(urls))
     for url in urls:
         code, headers, html = get(url.removeprefix(origin))
         check(url, code == 200 and "X-Robots-Tag" not in headers and "?" not in url and "<h1" in html
               and html.count('rel="canonical"') == 1 and f'rel="canonical" href="{url}"' in html
               and 'property="og:title"' in html and 'name="description"' in html)
     check("definitions without JavaScript", "VORP" in get("/glossary")[2])
-    check("ratings without JavaScript", "The higher the better, and 50 is average." in get("/ratings")[2])
+    check("retired ratings page", origin + "/ratings" not in urls and get("/ratings")[0] == 404)
     check("a tracking link", get("/?utm_source=test")[2] == page)
     code, headers, html = get("/compare/players?ids=1,2")
     check("custom view", code == 200 and headers.get("X-Robots-Tag") == "noindex" and "canonical" not in html)

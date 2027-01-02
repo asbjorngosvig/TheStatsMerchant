@@ -14,7 +14,7 @@ export function PrivacyPage() {
           <ul>
             <li><strong>Light or dark</strong>, if you have pressed the button for it.</li>
             <li><strong>Your team</strong>, if you have chosen one, and whether you have closed the box that asks for it.</li>
-            <li><strong>Pick a player</strong>: how often you agreed with our rating, and the last 1,000 pairs you have seen, so that they don't come again.</li>
+            <li><strong>Pick a player</strong>: how many picks you have made and the last 1,000 pairs you have seen, so that they don't come again.</li>
           </ul>
           <p>This stays until you delete the data for this site in the settings of your browser. We never get the list. You can also remove your team by pressing the star on its page.</p>
         </Part>

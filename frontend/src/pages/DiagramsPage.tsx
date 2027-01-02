@@ -23,7 +23,6 @@ import { useNarrow } from "../lib/narrow"
 import { usePeriod } from "../lib/period"
 import { columnOf, groupsNeeded, MODES, MODES_FOR, REAL_FG3, statName, type Column, type Mode } from "../lib/stats"
 import { teamName } from "../lib/teams"
-import { RATING, RATINGS } from "../lib/tiers"
 import { shortNames } from "./ComparePage"
 
 type Made = Picture & { table: { head: [string, string][]; rows: SmallRow[]; sorted?: string; low?: string[] } }
@@ -114,8 +113,8 @@ function Maker({ kind, type, params, set }: { kind: Kind; type: Exclude<DiagramT
   const gone = every.filter((c) => !known(c.stat) && (type === "radar" ? (params.get("stats") ?? "").split(",") : type === "bars" ? [params.get("stat")] : type === "scatter" ? [params.get("x"), params.get("y")] : []).includes(c.stat))
   const noGames = type === "line" && !period.complete && !period.last10
 
-  // The best ones are the example until someone is chosen. The ratings are not there for every season.
-  const best = every.some((c) => c.stat === RATING && period.has(kind, c)) ? RATING : teams ? "NETRTG" : "VORP"
+  // Use season leaders as examples until someone is chosen.
+  const best = teams ? "NETRTG" : "VORP"
   const needed = groupsNeeded(columns, mode)
   const { data, error, loading, retry } = useApiAll<Table>(Object.entries({ calculated: [], ...needed }).map(([group, names]) =>
     period.path(`/${kind}?group=${group}&columns=${[...new Set(group === "calculated" ? [...names, best] : names)].join(",")}&percentiles=true`)))
@@ -269,7 +268,7 @@ function Maker({ kind, type, params, set }: { kind: Kind; type: Exclude<DiagramT
 }
 
 // The stats that are stored for every season.
-const CAREER_STATS = choices("players", (c) => c.group === "calculated" && ![...RATINGS, REAL_FG3.stat].includes(c.stat))
+const CAREER_STATS = choices("players", (c) => c.group === "calculated" && c.stat !== REAL_FG3.stat)
 
 /** A stat in every season of a few players, side by side from the first one. It has all seasons, so there is no choice of season. */
 function CareerMaker({ params, set }: { params: URLSearchParams; set: ReturnType<typeof useAddress>[1] }) {
@@ -323,7 +322,7 @@ function CareerMaker({ params, set }: { params: URLSearchParams; set: ReturnType
 function DuelMaker({ params, set }: { params: URLSearchParams; set: ReturnType<typeof useAddress>[1] }) {
   const period = usePeriod(), group = DUELS.find((g) => g.id === params.get("group")) ?? DUELS[0], mode: Mode = "game"
   const columns = useMemo(() => group.stats.map((s) => columnOf("players", s)), [group])
-  const best = period.has("players", columnOf("players", RATING)) ? RATING : "VORP"
+  const best = "VORP"
   const { data, error, loading, retry } = useApiAll<Table>([period.path(`/players?group=calculated&columns=${[...new Set([...columns.map((c) => statName(c, mode)), best])].join(",")}&percentiles=true`)])
   const rows = data?.[0].rows ?? [], wanted = parseIds(params.get("ids"), MOST.duel), ids = wanted ?? examples(rows, best, 2)
   const sides = [0, 1].map((i) => rows.find((r) => r.id === ids[i])), lost = !!data && !loading && ids.some((id, i) => id && !sides[i])

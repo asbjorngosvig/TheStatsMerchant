@@ -124,6 +124,15 @@ const width = async (name: string) => (await stats()).getAllByRole("listitem").f
 const DEFENSE = { group: "track_defense", stats: { DEF_RIM_FGA: { ...stat(6.5, 88), rank: 12 }, DEF_RIM_FG_PCT: stat(0.612, 35) } }
 const HUSTLE = { group: "hustle", stats: { DEFLECTIONS: stat(2.2, 55), CHARGES_DRAWN: stat(0.25, 80), BLK_PG: stat(9, 1) } }
 
+it("keeps the scoring percentile and omits the player's custom ratings", async () => {
+  open("/players/11")
+  expect((await width("PTS"))!.width).toBe("97%")
+  const card = screen.getByRole("heading", { level: 1 }).closest("header")!
+  expect(card.textContent).not.toMatch(/Rating|Offense|Defense/)
+  expect(screen.getByRole("main").querySelector('a[href="/ratings"], [title*="overall rating"]')).toBeNull()
+  expect((await stats()).queryByText(/^Ratings?$/)).toBeNull()
+})
+
 it("has every stat of the players table, in the same categories", async () => {
   open("/players/11")
   for (const category of CATEGORIES.players) {

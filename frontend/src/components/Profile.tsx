@@ -5,7 +5,7 @@ import { careerTotal, HEADLINE, perGame, PROFILE } from "../lib/profile"
 import { usePeriod, withColumns } from "../lib/period"
 import { CATEGORIES, columnsOf, type Column, type Section } from "../lib/stats"
 import { explain, explainNumbers, type About } from "../lib/explain"
-import { tierOfStat } from "../lib/tiers"
+import { tierOf } from "../lib/tiers"
 import { Panel } from "./Page"
 import { PeriodButtons } from "./PeriodChoice"
 import { pressable, StatName, useStatGroup } from "./StatName"
@@ -104,7 +104,7 @@ function Percentiles({ kind, id, stats, parts, wide = false }: { kind: Kind; id:
                   <span className="relative h-2 rounded-full bg-raised" aria-hidden>
                     {p != null && <span className="grow-bar absolute inset-y-0 left-0 rounded-full" style={{
                       width: `${Math.max(p, 1.5)}%`,
-                      background: c.plain ? "var(--bar)" : tierOfStat(c.stat, s.value, p)!.color,
+                      background: c.plain ? "var(--bar)" : tierOf(p)!.color,
                     }} />}
                   </span>
                   <span className="relative text-right font-semibold tabular-nums">{format(s?.value, c.format)}{s?.value == null ? "" : unit(c.format)}</span>

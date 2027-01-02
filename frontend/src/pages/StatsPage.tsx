@@ -12,9 +12,7 @@ import { TeamMark } from "../components/TeamMark"
 import { useApi, useApiAll, type Kind, type StandingRow, type Table } from "../lib/api"
 import { useAddress } from "../lib/address"
 import { usePeriod, withColumns } from "../lib/period"
-import { RATING } from "../lib/tiers"
 import { format, unit } from "../lib/format"
-import { columnFor } from "../lib/leaders"
 import { plain } from "../lib/plain"
 import { DIRECTORY } from "../lib/searchPages"
 import { CATEGORIES, columnsOf, formatOf, groupsNeeded, MODES, MODES_FOR, statName, type Mode } from "../lib/stats"
@@ -31,7 +29,6 @@ export function StatsPage({ kind }: { kind: Kind }) {
   const chosen = CATEGORIES[kind].find((c) => c.id === params.get("view")) ?? CATEGORIES[kind][0]
   // Only the stats that exist for these games. What they are follows from complete and last10.
   const category = useMemo(() => (complete ? chosen : withColumns(chosen, (c) => period.has(kind, c))), [chosen, kind, complete, last10])
-  const rated = period.has(kind, columnFor(kind, "overview", RATING))
   const mode = MODES_FOR[kind].find((m) => m === params.get("mode")) ?? "game"
   const team = params.get("team") ?? "", position = params.get("position") ?? "", everyone = params.get("all") === "1", numbers = params.get("percentiles") === "1"
   // These need the game logs, standings and ages, which only this season has.
@@ -47,9 +44,9 @@ export function StatsPage({ kind }: { kind: Kind }) {
   const active = hiding + Number(everyone)
   const hidden = active + [period.value, mode !== "game", numbers].filter(Boolean).length // what the button on phones covers
   const filtered = isPlayers && (hiding > 0 || !everyone) // also by "Regulars only", which is on to begin with
-  const sorted = columnsOf(category).find((c) => c.stat === params.get("sort")) ?? columnsOf(category).find((c) => c.stat === category.sort)
-    ?? columnsOf(category).find((c) => c.stat === "PTS") ?? columnsOf(category)[0]
-  const order = params.get("order")
+  const columns = columnsOf(category), requested = columns.find((c) => c.stat === params.get("sort"))
+  const sorted = requested ?? columns.find((c) => c.stat === category.sort) ?? columns[0]
+  const order = requested && params.get("order")
   const sorting = [{ id: sorted.stat, desc: order ? order === "desc" : !sorted.low }]
   /** A tab is a step for the back button, unless it is the open one. The search stays with the tab it was typed in. */
   const openTab = (id: string) => {
@@ -70,13 +67,11 @@ export function StatsPage({ kind }: { kind: Kind }) {
   if (conference) filters.set("conference", conference)
   if (youngest) filters.set("min_age", youngest)
   if (oldest) filters.set("max_age", oldest)
-  const needed: Record<string, string[]> = groupsNeeded(columnsOf(category), mode)
+  const needed = groupsNeeded(columns, mode)
   const { data, error, loading, retry } = useApiAll<Table>(
     // "calculated" comes first, because it decides who is in the table.
-    Object.entries({ calculated: [], ...needed }).map(([group, columns]) => {
-      const names = group === "calculated" ? [...new Set([...columns, ...(rated ? [RATING] : [])])] : columns
-      return period.path(`/${kind}?group=${group}&columns=${names.join(",")}&${filters}`)
-    }))
+    Object.entries({ calculated: [], ...needed }).map(([group, names]) =>
+      period.path(`/${kind}?group=${group}&columns=${names.join(",")}&${filters}`)))
   const teams = useApi<Table>(isPlayers ? period.path("/teams?columns=W") : null)
 
   const all = useMemo(() => (data ? join(data[0].rows, data.slice(1).map((t) => t.rows)) : []), [data])
@@ -156,7 +151,7 @@ export function StatsPage({ kind }: { kind: Kind }) {
       {error ? <Failed error={error} retry={retry} missing={period.missing("There are no stats for this part of the season yet.")} />
         : !data || (loading && !rows.length && !name) ? <Loading />
         : <div className={loading ? "opacity-60" : ""} aria-busy={loading}>
-            <StatsTable key={kind} kind={kind} rows={rows} category={category} mode={mode} sorting={sorting} numbers={numbers} tiers={rated}
+            <StatsTable key={kind} kind={kind} rows={rows} category={category} mode={mode} sorting={sorting} numbers={numbers}
               empty={<>
                 <p>No {kind} match {name.trim() ? `“${name.trim()}”${filtered ? " with these filters" : ""}` : "these filters"}.</p>
                 {/* Someone who is searched for may not be a regular, and then that has to go too. */}

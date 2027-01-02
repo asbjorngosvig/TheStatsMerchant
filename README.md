@@ -379,7 +379,7 @@ The website takes the first pair that the visitor has not seen, and nobody is in
 played, they come again from the beginning. The names are in the answer from the API, but not in the page before the choice. What others
 picked is only asked for after it.
 
-The last 1,000 pairs are kept in the visitor's browser as `pick-a-player`. A pair that is
+The pick count and last 1,000 pairs are kept in the visitor's browser as `pick-a-player`. A pair that is
 there is not counted again, also after a reload. If the browser stores nothing, it is kept until the page is closed.
 
 The server only saves totals: the season, the pair, and how many picked each player (`answers.py`). To make it hard to vote many times, an

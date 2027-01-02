@@ -33,8 +33,8 @@ it("has every stat once, also those that each type starts with", () => {
     expect(LOG_STATS[kind].map((s) => s.id)).toContain(start.log)
   }
   expect(choices("players", (c) => c.stat === "DRIVES").map((c) => c.name)).toEqual(["Scoring"])
-  expect([nameOf(PTS, "game"), nameOf(PTS, "36"), nameOf(PTS, "total"), nameOf(columnFor("players", "overview", "RATING"), "game")])
-    .toEqual(["Points per game", "Points per 36 minutes", "Points", "Overall rating"])
+  expect([nameOf(PTS, "game"), nameOf(PTS, "36"), nameOf(PTS, "total"), nameOf(columnFor("teams", "overview", "PACE"), "game")])
+    .toEqual(["Points per game", "Points per 36 minutes", "Points", "Pace"])
 })
 
 it("reads the players in an address, whatever it says", () => {
@@ -181,8 +181,8 @@ it("has the title, the season and the site in the image, at any length", () => {
 // The page
 
 const SOME = [["Ann Čapek", 11, 30, 0.6, 3, 60], ["Bo Berg", 12, 20, 0.55, 1, 40], ["Cy Young", 13, 10, 0.5, 2, 20], ["Di Few", 14, 40, 0.9, 0, null]].map(([name, id, use, ts, tov, percentile]) => ({
-  id, name, team_id: 1, team: "BOS", USG_PCT: use, TS_PCT: ts, PTS_PG: use, TOV_PG: tov, RATING: percentile,
-  percentiles: Object.fromEntries(["USG_PCT", "TS_PCT", "PTS_PG", "TOV_PG", "RATING"].map((s) => [s, percentile])) }))
+  id, name, team_id: 1, team: "BOS", USG_PCT: use, TS_PCT: ts, PTS_PG: use, TOV_PG: tov, VORP: percentile,
+  percentiles: Object.fromEntries(["USG_PCT", "TS_PCT", "PTS_PG", "TOV_PG", "VORP"].map((s) => [s, percentile])) }))
 const players = () => { fake.replies["/api/players"] = { season: "2026-27", rows: SOME } }
 const title = (name: string | RegExp) => screen.findByRole("heading", { level: 2, name })
 const drawing = () => screen.getByRole("img", { name: /numbers are in the table/ })
@@ -203,6 +203,14 @@ it("opens with players, and has offense against defense for all teams", async ()
   await userEvent.click(screen.getByRole("button", { name: "Players" }))
   expect(address).toBe("/diagrams")
   await title("Usage rate and true shooting percentage")
+})
+
+it("uses the default axes for links to removed ratings", async () => {
+  players()
+  open("/diagrams?x=OFFENSE_RATING&y=DEFENSE_RATING")
+  await title("Usage rate and true shooting percentage")
+  expect(screen.queryByRole("option", { name: /^(Overall|Offense|Defense) rating/ })).toBeNull()
+  expect(fake.asked.filter((url) => url.startsWith("/api/players?")).join()).not.toContain("RATING")
 })
 
 it("leaves out players with few minutes, unless they are asked for or chosen", async () => {
@@ -687,8 +695,8 @@ it("has other stats to compare, in the address", async () => {
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stats" }), "Scoring")
   await waitFor(() => expect(words(drawing()).join(" ")).toContain("Free throws attempted"))
   expect(address).toBe("/diagrams?type=duel&ids=12%2C11&group=scoring")
-  expect(fake.asked.at(-1)).toMatch(/columns=PTS_PG,FG_PCT,FG3M_PG,FG3_PCT,FTA_PG,FT_PCT,EFG_PCT,TS_PCT,RATING&percentiles=true$/)
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stats" }), "Impact")
+  expect(fake.asked.at(-1)).toMatch(/columns=PTS_PG,FG_PCT,FG3M_PG,FG3_PCT,FTA_PG,FT_PCT,EFG_PCT,TS_PCT,VORP&percentiles=true$/)
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Stats" }), "Defense")
   expect(await screen.findByText("There are not enough numbers for this diagram yet.")).toBeTruthy()
   await userEvent.click(screen.getByRole("button", { name: "Teams" }))
   await screen.findByRole("tab", { name: "Scatter plot", selected: true })

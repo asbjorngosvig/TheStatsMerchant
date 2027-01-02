@@ -6,10 +6,9 @@ import type { Kind, Row } from "../lib/api"
 import { explainNumbers, HOLD_HINT, onHold, showStat } from "../lib/explain"
 import { format, ordinal, unit } from "../lib/format"
 import { columnsOf, formatOf, statName, type Category, type Column, type Mode } from "../lib/stats"
-import { RATING, tierOfStat } from "../lib/tiers"
 import { NameLink } from "./Names"
 import { TeamMark } from "./TeamMark"
-import { Rated, TierBadge } from "./Tier"
+import { Rated } from "./Tier"
 
 const PAGE = 100
 
@@ -24,10 +23,10 @@ export function join(rows: Row[], extra: Row[][]): Row[] {
 
 const number = (row: Row, stat: string) => (typeof row[stat] === "number" ? row[stat] : undefined)
 
-/** `empty`: what to say when nobody is left. `tiers`: whether there are ratings. */
-export function StatsTable({ kind, rows, category, mode, sorting, onSort, numbers, empty, tiers = true }: {
+/** `empty`: what to say when nobody is left. */
+export function StatsTable({ kind, rows, category, mode, sorting, onSort, numbers, empty }: {
   kind: Kind; rows: Row[]; category: Category; mode: Mode; sorting: SortingState
-  onSort: (s: SortingState) => void; numbers: boolean; empty?: ReactNode; tiers?: boolean
+  onSort: (s: SortingState) => void; numbers: boolean; empty?: ReactNode
 }) {
   const [shown, setShown] = useState(PAGE)
   const columns = useMemo<ColumnDef<Row>[]>(() => columnsOf(category).map((c) => ({
@@ -69,7 +68,6 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
           <thead className="sticky top-0 z-20 bg-raised">
             <tr className="caps">
               <td className="sticky left-0 z-10 bg-raised" />
-              {tiers && <td />}
               {category.sections.map((s) => (
                 <th key={s.name} scope="colgroup" colSpan={s.columns.length} className="border-l border-line px-2.5 pt-2.5 text-left whitespace-nowrap">{s.name}</th>
               ))}
@@ -78,7 +76,6 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
               <th scope="col" className="sticky left-0 z-10 border-b border-line caps bg-raised px-3 py-1.5 text-left">
                 {kind === "players" ? "Player" : "Team"}
               </th>
-              {tiers && <th scope="col" title="Based on the overall rating" className="caps border-b border-line px-2 text-center">Tier</th>}
               {table.getFlatHeaders().map((h) => {
                 const c = h.column.columnDef.meta as Column
                 const direction = h.column.getIsSorted()
@@ -106,9 +103,6 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
                     {kind === "players" && <span className="ml-auto pl-2 text-[12px] text-soft max-sm:hidden">{row.original.position}</span>}
                   </span>
                 </th>
-                {tiers && <td className="border-b border-b-row px-2 text-center group-hover:bg-raised">
-                  <TierBadge rating={number(row.original, RATING)} />
-                </td>}
                 {row.getVisibleCells().map((cell) => {
                   const c = cell.column.columnDef.meta as Column
                   const p = row.original.percentiles?.[statName(c, mode)]
@@ -116,7 +110,7 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
                   return (
                     <td key={cell.id} data-stat={c.stat} data-id={row.id} className={`cursor-pointer border-b border-b-row px-2.5 py-2 text-right group-hover:bg-raised ${edge(c.stat)}`}
                       title={`${c.label} ${text}${text === "–" ? "" : unit(c.format)}${p == null ? (text === "–" ? "" : ", not ranked: too few minutes or shots") : `, ${ordinal(Math.round(p))} percentile`}\n${c.title}`}>
-                      {p == null ? <span className="text-soft">{text}</span> : <Rated tier={c.plain ? undefined : tierOfStat(c.stat, cell.getValue(), p)}>{text}</Rated>}
+                      {p == null ? <span className="text-soft">{text}</span> : <Rated percentile={c.plain ? undefined : p}>{text}</Rated>}
                       {numbers && <span className="block text-[11px] leading-tight text-soft">{p == null ? "–" : Math.round(p)}</span>}
                     </td>
                   )

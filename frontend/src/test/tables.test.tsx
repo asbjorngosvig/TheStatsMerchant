@@ -19,11 +19,10 @@ it("sorts the player table, with the best first and missing values last", async 
   expect(names()).toEqual(["Ann Čapek", "Bo Berg"])
 })
 
-it("gives a tier only to players who have a rating, and shows whole totals", async () => {
+it("shows playing time and whole totals", async () => {
   open("/players?mode=total&sort=BPM")
   await waitFor(() => expect(names()).toHaveLength(2))
-  expect([cells(/Ann/)[0], cells(/Bo Berg/)[0]]).toEqual(["S", "–"])
-  expect(cells(/Ann/).slice(1, 7)).toEqual(["92", "95", "84", "30", "–", "917"])
+  expect(cells(/Ann/).slice(0, 3)).toEqual(["30", "–", "917"])
 })
 
 it("features the best in the chosen stat, or the last when sorted the other way", async () => {
@@ -61,7 +60,7 @@ it("opens a shared address with its category, mode, sorting and filters", async 
   open("/players?view=scoring&mode=36&sort=PTS&order=asc&position=G&all=1&team=1")
   await waitFor(() => expect(names()).toEqual(["Ann Čapek"]))
   expect(screen.getByRole("tab", { name: "Scoring" }).getAttribute("aria-selected")).toBe("true")
-  expect(cells(/Ann/)[1]).toBe("21.0")
+  expect(cells(/Ann/)[0]).toBe("21.0")
   const table = fake.asked.find((u) => u.startsWith("/api/players?group=calculated"))!
   expect(table).toContain("PTS_PER36")
   expect(table).toContain("team_id=1&position=G")
@@ -85,7 +84,7 @@ it("filters by name without accents, and shows percentiles on request", async ()
   open("/players")
   await waitFor(() => expect(names()).toHaveLength(2))
   await userEvent.click(screen.getByLabelText("Show percentiles"))
-  expect(cells(/Ann/)[6]).toBe("20.0100")
+  expect(cells(/Ann/)[2]).toBe("20.0100")
   await userEvent.type(screen.getByLabelText("Search player"), "capek")
   expect(names()).toEqual(["Ann Čapek"])
   await userEvent.type(screen.getByLabelText("Search player"), "zzz")
@@ -99,7 +98,7 @@ it("keeps the percentiles in the address, also after a reload and with other cho
   expect(box().checked).toBe(true)
   await userEvent.click(screen.getByRole("tab", { name: "Overview" }))
   expect(address).toBe("/players?view=overview&percentiles=1")
-  expect(cells(/Ann/)[6]).toBe("20.0100")
+  expect(cells(/Ann/)[2]).toBe("20.0100")
   await userEvent.click(within(screen.getByRole("row", { name: /Ann/ })).getByRole("link", { name: "Ann Čapek" }))
   await screen.findByRole("heading", { level: 1, name: /Čapek/ })
   back()
@@ -232,12 +231,13 @@ it("shows a team's players when the filter is the nickname of a team", async () 
   await waitFor(() => expect(names()).toEqual(["Bo Berg"]))
 })
 
-it("sorts the player overview by the overall rating, next to offense and defense", async () => {
-  open("/players?all=1")
-  await waitFor(() => expect(names()).toHaveLength(2))
-  expect(names()[0]).toBe("Ann Čapek")
-  expect(screen.getByRole("button", { name: /^RTG/ }).closest("th")!.getAttribute("aria-sort")).toBe("descending")
-  expect(cells(/Ann/).slice(1, 4)).toEqual(["92", "95", "84"])
+it.each(["/players", "/players?all=1&sort=RATING&order=asc"])("defaults to highest points per game at %s", async (path) => {
+  open(path)
+  await waitFor(() => expect(names()).toEqual(["Bo Berg", "Ann Čapek"]))
+  expect(screen.getByRole("columnheader", { name: /^PTS/ }).getAttribute("aria-sort")).toBe("descending")
+  expect(screen.queryByRole("columnheader", { name: /^(Tier|RTG|OFF|DEF)$/ })).toBeNull()
+  expect(screen.getByText("Best in PTS").parentElement!.textContent).toContain("Bo Berg30.0")
+  expect(fake.asked.filter((url) => url.startsWith("/api/players?")).join()).not.toContain("RATING")
 })
 
 it("colours the numbers by how good they are, and says once where to read more", async () => {
@@ -245,8 +245,8 @@ it("colours the numbers by how good they are, and says once where to read more",
   await waitFor(() => expect(names()).toHaveLength(2))
   const color = (player: RegExp, stat: RegExp) => within(screen.getByRole("row", { name: player })).getByTitle(stat).querySelector("span")!.style.color
   expect([color(/Ann/, /^PTS /), color(/Bo Berg/, /^PTS /), color(/Ann/, /^TOV /)]).toEqual(["var(--text-top)", "var(--text-b)", "var(--text-f)"])
-  for (const [name, href] of [["How the ratings work", "/ratings"], ["What the stats mean", "/glossary"]])
-    expect(screen.getAllByRole("link", { name }).map((l) => l.getAttribute("href"))).toEqual([href])
+  expect(screen.getByRole("link", { name: "What the stats mean" }).getAttribute("href")).toBe("/glossary")
+  expect(screen.queryByRole("link", { name: "How the ratings work" })).toBeNull()
   expect(document.body.textContent).not.toContain("top 3%")
 })
 

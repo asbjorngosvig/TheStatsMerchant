@@ -1,6 +1,5 @@
 import type { Row } from "./api"
 import { HEADLINE } from "./profile"
-import { RATING } from "./tiers"
 
 /** What is shown about both players. The API sends these, see backend/nbastats/pairs.py. */
 export const PICK_STATS = ["PTS", "REB", "AST", "TS_PCT", "STOCKS", "BPM"].map((stat) => HEADLINE.players.find((c) => c.stat === stat)!)
@@ -10,9 +9,6 @@ export const PICK_PATH = "/pairs"
 export type Pairs = { season: string; pairs: [number, number][]; players: Row[] }
 export type Pair = [Row, Row]
 export const pairName = ([a, b]: Pair) => [a.id, b.id].sort((x, y) => x - y).join("-")
-
-/** Which of the two our rating prefers. */
-export const preferred = ([a, b]: Pair): 0 | 1 => ((a[RATING] as number) > (b[RATING] as number) ? 0 : 1)
 
 /** The first pair that was not seen before, if possible without the players of the last one, on random sides. When all are seen, the one from longest ago. */
 export function nextPair({ pairs, players }: Pairs, seen: string[], random = Math.random): Pair | null {
@@ -37,26 +33,26 @@ export async function sendAnswer(pair: Pair, choice?: Row): Promise<Split | null
   } catch { return null }
 }
 
-/** How often the visitor agreed with the rating, and the pairs seen, the latest last. */
-export type Results = { rounds: number; agreed: number; seen: string[] }
+/** Number of picks and the pairs seen, the latest last. */
+export type Results = { rounds: number; seen: string[] }
 const KEY = "pick-a-player", OLD_KEY = "blind-test" // its name until December 2026
 const REMEMBERED = 1000 // the pairs of ten weeks for someone who plays all of them
-let kept: Results = { rounds: 0, agreed: 0, seen: [] } // for browsers that store nothing
+let kept: Results = { rounds: 0, seen: [] } // for browsers that store nothing
 
 /** Only in this browser. Without anything stored, or something that is not ours, it is what was kept since the page opened. */
 export function readResults(): Results {
   try {
-    const { rounds, agreed, seen } = JSON.parse((localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY))!)
-    const fine = Number.isInteger(rounds) && Number.isInteger(agreed) && agreed >= 0 && agreed <= rounds && Array.isArray(seen) && seen.every((s) => /^\d+-\d+$/.test(s))
-    return fine ? { rounds, agreed, seen } : kept
+    const { rounds, seen } = JSON.parse((localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY))!)
+    const fine = Number.isSafeInteger(rounds) && rounds >= 0 && Array.isArray(seen) && seen.every((s) => /^\d+-\d+$/.test(s))
+    return fine ? { rounds, seen } : kept
   } catch {
     return kept
   }
 }
 
-export function addResult(pair: Pair, agreed: boolean): Results {
+export function addResult(pair: Pair): Results {
   const before = readResults() // another tab may have added some
-  kept = { rounds: before.rounds + 1, agreed: before.agreed + Number(agreed), seen: [...before.seen, pairName(pair)].slice(-REMEMBERED) }
+  kept = { rounds: before.rounds + 1, seen: [...before.seen, pairName(pair)].slice(-REMEMBERED) }
   try {
     localStorage.setItem(KEY, JSON.stringify(kept))
     localStorage.removeItem(OLD_KEY)
@@ -66,6 +62,6 @@ export function addResult(pair: Pair, agreed: boolean): Results {
 
 /** For the tests. */
 export function forgetResults() {
-  kept = { rounds: 0, agreed: 0, seen: [] }
+  kept = { rounds: 0, seen: [] }
   try { [KEY, OLD_KEY].forEach((key) => localStorage.removeItem(key)) } catch { /* nothing is stored */ }
 }

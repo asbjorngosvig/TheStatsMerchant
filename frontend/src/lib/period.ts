@@ -1,7 +1,6 @@
 import { useSearchParams } from "react-router"
 import { useApi, type Kind } from "./api"
 import { REAL_FG3, type Category, type Column } from "./stats"
-import { RATINGS } from "./tiers"
 
 export const LAST_10 = "last-10"
 export type Status = { seasons: { season: string; season_type: string; complete: boolean; last_10: boolean }[] }
@@ -34,8 +33,8 @@ export function usePeriod() {
     value, last10, complete, earlier,
     /** The address in the API for this choice. */
     path: (path: string) => add(path, last10 ? "last_10=true" : season && `season=${encodeURIComponent(season)}`),
-    /** Whether a stat exists. The ratings of players need stats that only complete seasons have. */
-    has: (kind: Kind, c: Column) => complete || (c.group === "calculated" && !(last10 && c.stat === REAL_FG3.stat) && (!RATINGS.includes(c.stat) || (kind === "teams" && !last10))),
+    /** Whether a stat exists for these games. */
+    has: (_kind: Kind, c: Column) => complete || (c.group === "calculated" && !(last10 && c.stat === REAL_FG3.stat)),
     /** For the title of the page. */
     title: (text: string) => (last10 ? `${text}, last 10 games` : season ? `${text}, ${season}` : text),
     /** What to say when the API has nothing for this address. `otherwise` is for when the season itself does exist. */
