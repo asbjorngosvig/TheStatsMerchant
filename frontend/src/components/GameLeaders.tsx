@@ -2,7 +2,6 @@ import type { GameDetails, GameSide } from "../lib/api"
 import { format } from "../lib/format"
 import { explain } from "../lib/explain"
 import { columnOf } from "../lib/stats"
-import { teamColor } from "../lib/teams"
 import { NameLink } from "./Names"
 import { Panel } from "./Page"
 import { StatName, useStatGroup } from "./StatName"
@@ -23,27 +22,13 @@ function leaders({ players }: GameSide, stat: string): Player[] {
   return most ? players.filter((p) => p.stats[stat] === most) : []
 }
 
-/** The player's initials on the team's colour. */
-function Face({ player, team }: { player: Player; team: string | null }) {
-  const color = teamColor(team), [first, ...rest] = player.name.split(" ")
-  return (
-    <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full text-[16px] font-extrabold text-ink"
-      style={{ background: `linear-gradient(115deg, color-mix(in oklab, ${color} 50%, var(--surface)), color-mix(in oklab, ${color} 24%, var(--surface)))` }}>
-      {(first[0] + (rest[0]?.[0] ?? "")).toUpperCase()}
-    </span>
-  )
-}
-
 function Leader({ side, other, stat, more, home = false }: { side: GameSide; other: GameSide; stat: string; more: (typeof LED)[number]["more"]; home?: boolean }) {
   const [player, ...tied] = leaders(side, stat)
   if (!player) return <div className={`text-soft ${home ? "text-right" : ""}`}>–</div>
   const value = player.stats[stat]!, [first, ...rest] = player.name.split(" ")
   return (
     <div className={`min-w-0 ${home ? "text-right" : ""}`}>
-      <div className={`flex items-center gap-3 ${home ? "flex-row-reverse" : ""}`}>
-        <Face player={player} team={side.team} />
-        <strong className={`text-[28px] leading-none tabular-nums ${value >= (leaders(other, stat)[0]?.stats[stat] ?? 0) ? "font-extrabold" : "font-semibold text-soft"}`}>{value}</strong>
-      </div>
+      <strong className={`block text-[28px] leading-none tabular-nums ${value >= (leaders(other, stat)[0]?.stats[stat] ?? 0) ? "font-extrabold" : "font-semibold text-soft"}`}>{value}</strong>
       <p className={`mt-2 flex items-baseline gap-1.5 ${home ? "justify-end" : ""}`}>
         <NameLink kind="players" id={player.id} className="truncate">{rest.length ? `${first[0]}. ${rest.join(" ")}` : first}</NameLink>
         {tied.length > 0 && <span title={`As many: ${tied.map((p) => p.name).join(", ")}`} className="shrink-0 text-[13px] text-soft">+{tied.length}</span>}

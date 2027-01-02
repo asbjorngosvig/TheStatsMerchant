@@ -60,11 +60,11 @@ it("puts the leaders of both teams beside each other, with those who have as man
   const card = within(await screen.findByRole("list", { name: "Game leaders" }))
   expect(card.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Points", "Assists", "Rebounds", "Stocks"])
   const sides = (name: string) => texts(within(card.getByRole("listitem", { name })).getByRole("heading").parentElement!.nextElementSibling as HTMLElement)
-  expect(sides("Points")).toEqual(["BV28B. van Berg12-21 FG, 3-6 FT", "C27Cy+110-20 FG, 0-0 FT"])
-  expect(sides("Assists")).toEqual(["AE7A. Ek3 TOV, 30 MIN", "C6Cy2 TOV, 38 MIN"])
-  expect(sides("Rebounds")[0]).toBe("BV9B. van Berg7 DREB, 2 OREB")
-  expect(sides("Stocks")).toEqual(["–", "C3Cy1 STL, 2 BLK"]) // nobody leads with none
-  expect(document.querySelector("main img, img[src^='/photos']")).toBeNull() // initials, also for 203999, who has a photo
+  expect(sides("Points")).toEqual(["28B. van Berg12-21 FG, 3-6 FT", "27Cy+110-20 FG, 0-0 FT"])
+  expect(sides("Assists")).toEqual(["7A. Ek3 TOV, 30 MIN", "6Cy2 TOV, 38 MIN"])
+  expect(sides("Rebounds")[0]).toBe("9B. van Berg7 DREB, 2 OREB")
+  expect(sides("Stocks")).toEqual(["–", "3Cy1 STL, 2 BLK"]) // nobody leads with none
+  expect(document.querySelector("main img, img[src^='/photos']")).toBeNull() // only numbers and names, also for 203999, who has a photo
   expect(card.getByTitle("As many: Di Roy")).toBeTruthy()
   expect(card.getAllByRole("link", { name: "B. van Berg" })[0].getAttribute("href")).toBe("/players/2")
   const strong = (name: string) => [...card.getByRole("listitem", { name }).querySelectorAll("strong")].map((e) => e.className.includes("font-extrabold"))
