@@ -94,7 +94,7 @@ cd ..\backend
 ```
 
 `requirements.txt` alone is enough to run the project without the tests. The
-`git config` line runs all checks before every push.
+`git config` line runs the quick checks before every push.
 
 Download the current season. The first run makes about 200 requests with a pause before
 each one, so expect it to take several minutes:
@@ -486,13 +486,16 @@ than its own. To send one anyway, for example an old backup, pipe it to `python 
 Last, on the server, start it with `docker compose up -d --wait`. Copy `deploy/site.caddy` to where the shared Caddy reads its sites, and
 reload that. It expects shared settings there called `common`.
 
-New versions go online by themselves: every five minutes the server looks for a new `main`, and takes it when all tests on GitHub have passed.
+New versions go online by themselves: every minute the server looks for a new `main`, and takes it when the checks on GitHub have passed.
+If they take more than ten minutes or fail, it asks GitHub only every five minutes, which allows 60 questions an hour. While a version is being put online, other runs do nothing.
 If it does not build or start, the version before it comes back. The server then waits for the next one, but tries a failed build again every hour, because
 a download may have failed. To turn this on, make the folder with `mkdir -p ~/logs`, and add this line with `crontab -e`:
 
 ```
-*/5 * * * * $HOME/thestatsmerchant/deploy/deploy.py >> $HOME/logs/thestatsmerchant.log 2>&1
+* * * * * $HOME/thestatsmerchant/deploy/deploy.py >> $HOME/logs/thestatsmerchant.log 2>&1
 ```
+
+The line is not part of the code, so a server that still has `*/5` at the start keeps looking every five minutes until it is changed by hand.
 
 Only the code comes this way. A version that needs new data shows it after the next `publish.py`.
 
@@ -515,8 +518,23 @@ types, tests, coverage and build for the website; the browser tests; and the con
 .venv\Scripts\python check.py
 ```
 
-`check.py backend`, `check.py website`, `check.py browser` and `check.py containers` run one part. All of it runs on
-GitHub for every branch. `check.py quick` runs before every push: the style of all code, and the types and build of the website. The tests run on GitHub before a merge. Files that already passed are not checked again. On GitHub four computers share the browser tests (`BROWSER_PART=1/4`). Tests use fake data and cannot reach the network.
+`check.py backend`, `check.py website`, `check.py browser` and `check.py containers` run one part. `check.py quick` runs before every push: the style of all code, and the types and build of the website. Files that already passed are not checked again. Tests use fake data and cannot reach the network.
+
+On GitHub, `backend/plan.py` decides what runs for a push:
+
+| Push | Checks |
+|---|---|
+| A branch that changed code of the backend, the server or the checks, packages, both sides, or anything not below | Everything |
+| Only tests of the backend | `backend` |
+| Only the website, in `frontend/src` or `frontend/public` | `website`, `browser`, `containers` and `shared`, the backend tests that read the website, its tests or the README |
+| Only tests of the website | `website` and `shared`, and `browser` if they are browser tests |
+| Only the README | `shared` |
+| Only the rules for AI tools, or `reports/` | None |
+| A merge into `main` with exactly the files of a branch that passed | None, because they passed already |
+| Any other push to `main` | Everything |
+
+Parts are only left out when the commit of `main` that the branch is compared with has passed. Pull requests, and runs that are started again, always get everything, and so does
+a push when GitHub does not say what passed before. So to check everything, choose "Re-run all jobs" on GitHub. Four computers share the browser tests (`BROWSER_PART=1/4`).
 
 The browser tests open the finished website in the Chrome that is installed, with a made-up league
 (`backend/tests/demo.py`). They check that every page fits screens from phone to desktop, is
@@ -563,6 +581,7 @@ failed, incomplete or outdated datasets. It exits with code 1 if the data has er
 | `backend/nbastats/validate.py` | Data checks |
 | `backend/nbastats/load.py` | Puts a database that was sent to the server in place |
 | `backend/check.py` | Runs all code checks, also for the website |
+| `backend/plan.py` | Which of them GitHub runs for a push |
 | `backend/tests/` | Tests |
 | `frontend/src/lib/stats.ts` | The categories and columns of the stats tables |
 | `frontend/src/lib/myteam.ts` | The team the visitor has chosen |

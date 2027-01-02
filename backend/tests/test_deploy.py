@@ -2,6 +2,7 @@ import importlib.util
 import io
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -181,3 +182,72 @@ def test_what_github_says(answer, passed):
         texts = {"rate limit": '{"message": "API rate limit exceeded"}', "broken": "<html>"}
         return io.StringIO(texts[answer] if isinstance(answer, str) else json.dumps({"workflow_runs": answer}))
     assert deploy.tests_passed("abc", opened) is passed
+
+@pytest.fixture
+def minutes(server, monkeypatch):
+    """Runs the script once a minute, as cron does. Gives the minutes in which GitHub was asked."""
+    s = SimpleNamespace(now=1_000_000.0, asked=[], answer=lambda commit: False)
+
+    def tests_passed(commit):
+        s.asked.append(commit)
+        return s.answer(commit)
+
+    def run(count):
+        found = []
+        for minute in range(count):
+            before = len(s.asked)
+            deploy.deploy()
+            found += [minute] * (len(s.asked) - before)
+            s.now += 60 + (0.5 if minute % 2 else -0.5)  # not exact
+        return found
+    s.run = run
+    monkeypatch.setattr(deploy, "tests_passed", tests_passed)
+    monkeypatch.setattr(deploy.time, "time", lambda: s.now)
+    return s
+
+
+def test_github_is_asked_every_minute_at_first_and_then_seldom(server, minutes, monkeypatch):
+    assert minutes.run(2) == []  # nothing new, so no question
+    server.commit("two")
+    minutes.run(1)
+    with monkeypatch.context() as m:  # an hour of real git would be slow
+        m.setattr(deploy, "git", lambda *command: "newer")
+        asked = minutes.run(60)
+    assert asked[:10] == list(range(10))
+    assert len(asked) <= 22  # of the 60 that GitHub allows
+    assert all(b - a <= 5 for a, b in zip(asked, asked[1:], strict=False))
+    server.commit("three")  # the repaired one is asked about at once
+    assert minutes.run(3) == [0, 1, 2]
+
+
+def test_a_version_that_passes_late_still_goes_online(server, minutes):
+    new = server.commit("two")
+    minutes.run(1)
+    minutes.now += 30 * 60
+    minutes.run(2)
+    assert server.running == "one"
+    minutes.answer = lambda commit: commit == new
+    minutes.run(6)
+    assert (server.running, server.head(), server.starts) == ("two", new, 1)
+    assert minutes.run(2) == []
+
+
+@pytest.mark.parametrize("text", ["", "abc", "{new} x y", "{new} 0 99999999999"])
+def test_a_damaged_note_or_a_wrong_clock_does_not_stop_deployments(server, minutes, text):
+    new = server.commit("two")
+    (server.clone / ".git" / "deploy-asked").write_text(text.replace("{new}", new))
+    minutes.answer = lambda commit: True
+    minutes.run(1)
+    assert server.running == "two"
+
+
+def test_only_one_deployment_at_a_time(server, monkeypatch, capsys):
+    def flock(lock, how):
+        raise BlockingIOError
+    monkeypatch.setitem(sys.modules, "fcntl", SimpleNamespace(flock=flock, LOCK_EX=1, LOCK_NB=2))
+    server.tested.add(server.commit("two"))
+    assert deploy.main([]) == 0
+    assert capsys.readouterr().out == ""  # every minute, so not in the log
+    assert deploy.main(["--now"]) == 1
+    assert "Another deployment is running" in capsys.readouterr().out
+    assert server.starts == 0
