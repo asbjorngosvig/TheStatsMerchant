@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts the newest main online on the server, when its tests on GitHub have passed. cron runs it every five minutes:
+"""Puts the newest main online on the server, when its tests on GitHub have passed. cron runs it every minute:
 
 deploy/deploy.py         does nothing if the newest main is online, still being tested, or did not work before
 deploy/deploy.py --now   without waiting for the tests, and also if it did not work before
@@ -18,6 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 RETRY = 60 * 60  # seconds until a version that did not build is tried again
+# GitHub answers 60 questions an hour. So it is asked every minute only at first, which is when tests finish.
+OFTEN, SELDOM = 10 * 60, 5 * 60
 IMAGES = ["thestatsmerchant-api", "thestatsmerchant-web"]
 RUNS = ("https://api.github.com/repos/asbjorngosvig/TheStatsMerchant/actions/workflows/ci.yml/runs"
         "?branch=main&event=push&head_sha=")
@@ -46,6 +48,23 @@ def tests_passed(commit: str, opened=urllib.request.urlopen) -> bool:
         return False
     # The first one is the latest, if the tests were run again.
     return bool(runs) and runs[0]["head_sha"] == commit and runs[0]["conclusion"] == "success"
+
+
+def may_ask(asked: Path, new: str) -> bool:
+    """Every time for the first ten minutes of a version, then every five minutes. `asked` has the version, when it was
+    first asked about, and when it was last."""
+    now = time.time()
+    try:
+        commit, first, last = asked.read_text().split()
+        first, last = float(first), float(last)
+    except (OSError, ValueError):  # not there, or not finished
+        commit, first, last = "", now, now
+    if commit != new:
+        first = now
+    elif now - first > OFTEN and 0 <= now - last < SELDOM - 30:  # cron is not exact to the second
+        return False
+    asked.write_text(f"{new} {first} {now}")
+    return True
 
 
 def start():
@@ -92,7 +111,8 @@ def deploy(now=False) -> int:
         say(f"GitHub did not answer: {e}")
         return 1
     new = git("rev-parse", "origin/main")
-    if not now and (new == old or waits(failed, new) or not tests_passed(new)):
+    if not now and (new == old or waits(failed, new) or not may_ask(REPO / ".git" / "deploy-asked", new)
+                    or not tests_passed(new)):
         return 0
     say(f"Putting {new[:7]} online: {git('log', '-1', '--format=%s', new)}")
     for image in IMAGES:  # the first time, what runs now is what to go back to

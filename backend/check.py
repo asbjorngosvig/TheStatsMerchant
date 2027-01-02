@@ -1,6 +1,7 @@
-"""Everything a change must pass. GitHub Actions runs all of it:  python check.py
+"""Everything a change must pass:  python check.py
 `python check.py backend`, `website`, `browser` and `containers` run one part.
-`python check.py quick` is for before a push."""
+`python check.py quick` is for before a push, and `shared` for changes to only the website or the README.
+GitHub Actions runs what a change can affect, see plan.py."""
 import os
 import shutil
 import subprocess
@@ -29,13 +30,16 @@ CHECKS = {
 QUICK = {"backend": {"lint": CHECKS["backend"]["lint"]},
          "website": {name: [NPM, "run", name] for name in ("lint", "typecheck", "build")}}
 
+# The backend tests that read the website or the README.
+SHARED = {"shared": {"shared tests": [sys.executable, "-m", "pytest", "-q", "tests/test_rating.py"]}}
+
 
 def main(parts: list[str]) -> int:
-    checks = QUICK if parts == ["quick"] else CHECKS
-    if checks is QUICK:
+    checks = {"quick": QUICK, "shared": SHARED}.get(parts[0] if len(parts) == 1 else "", CHECKS)
+    if checks is not CHECKS:
         parts = []
     if unknown := set(parts) - CHECKS.keys():
-        sys.exit(f"Unknown part: {', '.join(unknown)}. Choose from quick, {', '.join(CHECKS)}")
+        sys.exit(f"Unknown part: {', '.join(unknown)}. Choose from quick, shared, {', '.join(CHECKS)}")
     failed = []
     for part in parts or checks:
         if part in ("website", "browser") and not (WEBSITE / "node_modules").exists():
