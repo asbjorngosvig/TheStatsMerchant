@@ -31,6 +31,7 @@ from . import (
     chances,
     db,
     game,
+    game_html,
     injuries,
     leaderboards,
     lineup,
@@ -752,6 +753,23 @@ def game_page(database: OpenDatabase, id: Annotated[str, Path(pattern=r"^[A-Za-z
     such as preseason games. Players are sorted by minutes. `meetings` are the latest other games between the teams.
     `home_chance` is how likely the home team is to win, before a game that counts.
     """
+    return JSONResponse(game_details(database, id))
+
+
+@app.get("/game/{id}", include_in_schema=False)
+def game_document(database: OpenDatabase, id: str):
+    """The page of a game as it is before scripts run."""
+    try:
+        found = game_details(database, id)
+    except HTTPException:
+        return HTMLResponse('<a href="/schedule">See all games</a>', status_code=404)
+    headers = {"Cache-Control": "no-cache"}
+    if not game_html.is_known(found):
+        headers["X-Robots-Tag"] = "noindex"
+    return HTMLResponse(game_html.document(found), headers=headers)
+
+
+def game_details(database: Database, id: str) -> dict:
     con = database.con
     found = (con.execute(f"SELECT * FROM {SCHEDULE.table} WHERE GAME_ID = ?", (id,)).fetchone()
              if periods.has_table(con, SCHEDULE.table) else None)
@@ -785,8 +803,8 @@ def game_page(database: OpenDatabase, id: Annotated[str, Path(pattern=r"^[A-Za-z
         found = cache.get(database.version, ("strengths", g["GAME_DATE"], g["SEASON"]),
                           lambda: chances.at(con, g["SEASON"], g["GAME_DATE"]))
         chance = chances.of_home_team(g, found)
-    return JSONResponse({"season": g["SEASON"], **result, "meetings": meetings(con, g),
-                         "home_chance": None if chance is None else round(chance, 2)})
+    return {"season": g["SEASON"], **result, "meetings": meetings(con, g),
+            "home_chance": None if chance is None else round(chance, 2)}
 
 
 def latest_best(con: sqlite3.Connection, count: int) -> list[dict]:
