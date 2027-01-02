@@ -17,9 +17,14 @@ it("shows the best in several parts of the game on the front page, and the stand
     .map((name) => screen.getByRole("link", { name: new RegExp(`^${name}`) }).getAttribute("href")!.replace("/players?", ""))
   expect(links).toEqual(["view=overview&sort=PTS", "view=overview&sort=AST", "view=overview&sort=REB"])
   expect(fake.asked.join(" ")).not.toContain("RATING")
-  await waitFor(() => expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T1Team 19-6")).toBe(true))
-  await userEvent.click(screen.getByRole("tab", { name: "West" }))
-  expect(screen.getAllByRole("listitem").some((l) => l.textContent === "1T2Team 29-6")).toBeTruthy()
+  const teams = (name: string) => within(screen.getByRole("table", { name })).getAllByRole("row").slice(1).map((r) => r.textContent)
+  const answer = await (await fetch("/api/standings")).json() as { rows: { conference: string; name: string }[] }
+  await screen.findByRole("table", { name: "Eastern Conference" })
+  for (const conference of ["East", "West"]) { // both at once, with every team
+    const expected = answer.rows.filter((r) => r.conference === conference)
+    expect(teams(`${conference}ern Conference`)).toHaveLength(expected.length)
+    expect(teams(`${conference}ern Conference`)[0]).toContain(expected[0].name)
+  }
   expect(fake.asked.filter((u) => u.startsWith("/api/players"))).toEqual([expect.stringContaining("qualified=true")]) // one request for all
 })
 

@@ -16,16 +16,16 @@ const HEAD = [["W", "Games won"], ["L", "Games lost"], ["W%", "Share of games wo
   ["NET", "Point differential per 100 possessions"]]
 
 /** What the lines in the table say, by the first place below them. The top six are in the playoffs. */
-const BELOW: Record<number, string> = { 7: "Play-in", 11: "Out of the playoffs" }
+export const BELOW: Record<number, string> = { 7: "Play-in", 11: "Out of the playoffs" }
 
 /** Only the nickname where the two tables are beside each other, because there is no room for the city. */
-function TeamTitle({ name }: { name: string }) {
+export function TeamTitle({ name }: { name: string }) {
   const [city, nickname] = teamName(name)
   return <>{city && <span className="xl:hidden">{city} </span>}{nickname}</>
 }
 
 /** The team of the visitor has a soft colour and a line at the edge. */
-const rowOf = (own: boolean) => `text-right whitespace-nowrap hover:bg-raised [&>*]:border-t [&>*]:border-row ${own ? "bg-accent/5 [&>th]:shadow-[inset_3px_0_var(--accent)]" : ""}`
+export const rowOf = (own: boolean) => `text-right whitespace-nowrap hover:bg-raised [&>*]:border-t [&>*]:border-row ${own ? "bg-accent/5 [&>th]:shadow-[inset_3px_0_var(--accent)]" : ""}`
 
 function Conferences() {
   const own = useMyTeam()

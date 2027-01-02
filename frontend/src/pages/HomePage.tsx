@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Logo } from "../components/Logo"
 import { MyTeam } from "../components/MyTeam"
@@ -6,12 +6,15 @@ import { usePageTitle } from "../components/Page"
 import { Search } from "../components/Search"
 import { GameLink, NameLink } from "../components/Names"
 import { TeamMark } from "../components/TeamMark"
+import { Streak } from "../components/Tier"
 import { useApi, type Loaded, type Row, type StandingRow, type Table } from "../lib/api"
 import { latestDay, showDay } from "../lib/dates"
 import { format, unit } from "../lib/format"
 import { columnFor, leaders } from "../lib/leaders"
 import { GAME_SCORE } from "../lib/names"
+import { useMyTeam } from "../lib/myteam"
 import { statName } from "../lib/stats"
+import { BELOW, rowOf, TeamTitle } from "./StandingsPage"
 
 function Card({ title, to, edge, loaded, children }: { title: string; to: string; edge: string; loaded: Loaded<unknown>; children: ReactNode }) {
   return (
@@ -92,25 +95,44 @@ function BestGames() {
   )
 }
 
-function TopOfConference() {
-  const [conference, setConference] = useState("East")
-  const loaded = useApi<{ rows: StandingRow[] }>("/standings")
+const HEAD = [["W", "Games won"], ["L", "Games lost"], ["GB", "Games behind the conference leader"], ["Last 10", "Record in the last ten games"], ["Streak", "Current winning or losing streak"]]
+
+/** Every team, with the conferences beside each other when there is room. The page of the standings says more about each. */
+function Standings() {
+  const own = useMyTeam(), { data, error, retry } = useApi<{ rows: StandingRow[] }>("/standings")
   return (
-    <Card title="Standings" to="/standings" edge="var(--tier-a)" loaded={loaded}>
-      <div role="tablist" aria-label="Conference" className="grid grid-cols-2 border-b border-line">
-        {["East", "West"].map((c) => <button key={c} role="tab" aria-selected={c === conference} className="tab py-1.5!" onClick={() => setConference(c)}>{c}</button>)}
-      </div>
-      <ol>
-        {loaded.data?.rows.filter((r) => r.conference === conference).slice(0, 5).map((r) => (
-          <li key={r.id} className={ROW}>
-            <span className="w-3 text-right text-soft tabular-nums">{r.conference_rank}</span>
-            <TeamMark team={r.team} id={r.id} />
-            <NameLink row kind="teams" id={r.id} className="truncate font-bold">{r.name}</NameLink>
-            <span className="ml-auto font-semibold tabular-nums">{r.record}</span>
-          </li>
-        ))}
-      </ol>
-    </Card>
+    <section className="panel mt-5 overflow-hidden" aria-label="Standings" style={{ borderBottom: "3px solid var(--tier-a)" }}>
+      <h2 className="border-b border-line text-center"><Link to="/standings" className="block py-2.5 hover:text-accent">Standings <span aria-hidden className="text-soft">›</span></Link></h2>
+      {error ? <p role="alert" className="p-6 text-center text-soft">Could not be loaded. <button className="control ml-1 text-ink" onClick={retry}>Try again</button></p>
+        : !data ? <p role="status" className="h-[1220px] pt-10 text-center text-soft md:h-[620px]">Loading…</p>
+        : <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-line">{["East", "West"].map((conference) => (
+          <table key={conference} className="w-full self-start max-md:not-first:border-t max-md:not-first:border-line" aria-label={`${conference}ern Conference`}>
+            <thead className="text-right [&_th]:caps">
+              <tr>
+                <th scope="col" title={`Teams of the ${conference}ern Conference`} className="py-2.5 pl-4 text-left">{conference}</th>
+                {HEAD.map(([name, title]) => <th key={name} scope="col" title={title} className={`px-1.5 whitespace-nowrap last:pr-4 ${name === "Last 10" ? "max-sm:hidden md:max-lg:hidden" : ""}`}>{name}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.filter((r) => r.conference === conference).map((r) => (
+                <tr key={r.id} className={`${rowOf(r.id === own)} ${BELOW[r.conference_rank] ? "[&>*]:border-t-2! [&>*]:border-(--bar)!" : ""}`}>
+                  <th scope="row" className="w-full max-w-0 py-2 pl-4 text-left font-normal">
+                    <span className="flex items-center gap-2.5">
+                      <span className="w-5 shrink-0 text-right text-soft">{r.conference_rank}</span>
+                      <TeamMark team={r.team} id={r.id} /><NameLink kind="teams" id={r.id} className="truncate font-bold max-sm:hidden"><TeamTitle name={r.name} /></NameLink>{r.id === own && <span className="sr-only">, my team</span>}
+                    </span>
+                  </th>
+                  <td className="px-1.5 font-semibold">{r.wins}</td><td className="px-1.5 font-semibold">{r.losses}</td>
+                  <td className="px-1.5">{r.games_back ? r.games_back.toFixed(1) : "-"}</td>
+                  <td className="px-1.5 text-soft max-sm:hidden md:max-lg:hidden">{r.last_10}</td>
+                  <td className="pr-4 pl-1.5"><Streak text={r.streak} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>))}
+        </div>}
+      {!!data?.rows.length && <p className="border-t border-line px-4 py-2 text-center text-[13px] text-soft">The top six go to the playoffs, and 7 to 10 to the play-in.</p>}
+    </section>
   )
 }
 
@@ -123,7 +145,8 @@ export function HomePage() {
         <Search big />
       </MyTeam>
       <BestGames />
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"><BestPlayers /><TopOfConference /></div>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3"><BestPlayers /></div>
+      <Standings />
     </>
   )
 }

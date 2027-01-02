@@ -7,6 +7,7 @@ import { Failed, Loading, PageHead, usePageTitle } from "../components/Page"
 import { PeriodChoice } from "../components/PeriodChoice"
 import { Tabs } from "../components/Tabs"
 import { Search } from "../components/Search"
+import { StatSearch } from "../components/StatSearch"
 import type { GameRow } from "../components/Sections"
 import { SmallTable, type SmallRow } from "../components/SmallTable"
 import { join } from "../components/StatsTable"
@@ -14,7 +15,7 @@ import { TeamMark } from "../components/TeamMark"
 import { useAddress } from "../lib/address"
 import { useApiAll, useApiEach, type Careers, type Kind, type Row, type Table } from "../lib/api"
 import { localDay, showDay } from "../lib/dates"
-import { aheadIn, careerLine, CAREERS, choices, COUNTS, DUELS, examples, inside, isRanked, LEAST_STATS, LOG_STATS, mean, MOST, MOST_STATS, nameOf, ordered, parseIds, percentileOf, rolling, show, single as plain, START,
+import { aheadIn, careerLine, CAREERS, choices, COUNTS, DUELS, examples, inside, isRanked, LEAST_STATS, LOG_STATS, mean, MOST, MOST_STATS, nameOf, ordered, parseIds, percentileOf, placeOf, rolling, show, single as plain, START,
   typesOf, valueOf, WINDOWS, type DiagramType } from "../lib/diagram"
 import { format, unit } from "../lib/format"
 import { downloadPicture } from "../lib/picture"
@@ -32,16 +33,9 @@ const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join
 function StatChoice({ label, groups, value, first, onChange, shorter = [] }: {
   label: string; groups: { name: string; columns: Column[] }[]; value: string; first?: string; onChange: (stat: string) => void; shorter?: string[]
 }) {
-  return (
-    <label className="flex min-w-0 items-center gap-2 max-sm:w-full">{label && <span className="shrink-0 text-soft max-sm:w-14">{label}</span>}
-      <select className="control w-60 min-w-0 max-sm:flex-1" aria-label={first} value={value} onChange={(e) => onChange(e.target.value)}>
-        {first && <option value="">{first}</option>}
-        {groups.map((g) => ({ ...g, columns: g.columns.filter((c) => !shorter.includes(c.stat)) })).filter((g) => g.columns.length).map((g) => (
-          <optgroup key={g.name} label={g.name}>{g.columns.map((c) => <option key={c.stat} value={c.stat}>{nameOf(c, "total")}</option>)}</optgroup>
-        ))}
-      </select>
-    </label>
-  )
+  const offered = useMemo(() => groups.map((g) => ({ name: g.name, stats: g.columns.filter((c) => !shorter.includes(c.stat))
+    .map((c) => ({ id: c.stat, label: c.label, name: nameOf(c, "total"), about: c.title })) })), [groups, shorter.join()])
+  return <StatSearch label={label} placeholder={first} groups={offered} value={value} onChange={onChange} />
 }
 
 /** On phones the chips are in one row that scrolls sideways, so that the diagram is not far down. The newest one is in view. */
@@ -175,13 +169,13 @@ function Maker({ kind, type, params, set }: { kind: Kind; type: Exclude<DiagramT
     }
     if (!chosen.length) return `Add a ${one} to start.`
     if (type === "radar") {
-      const shapes = chosen.map((r) => ({ name: r.name, values: spokes.map((c) => valueOf(r, c, mode)), percentiles: spokes.map((c) => percentileOf(kind, rows, r, c, mode)) }))
-      if (shapes.every((s) => s.percentiles.every((p) => p === null))) return nothing
+      const shapes = chosen.map((r) => ({ name: r.name, values: spokes.map((c) => valueOf(r, c, mode)), places: spokes.map((c) => placeOf(kind, rows, r, c, mode)), percentiles: spokes.map((c) => percentileOf(kind, rows, r, c, mode)) }))
+      if (shapes.every((s) => s.places.every((p) => p === null))) return nothing
       const few = chosen.filter((r) => spokes.some((c) => valueOf(r, c, mode) !== null && !isRanked(kind, r, c, mode)))
       const absent = chosen.flatMap((r) => { const no = spokes.filter((c) => valueOf(r, c, mode) === null); return no.length ? [`No ${list(no.map((c) => c.label))} for ${r.name}.`] : [] })
       return {
         title: list(chosen.map((r) => r.name)), subtitle: season + (spokes.some((c) => c.scaled) ? ` · ${MODES[mode].label}` : ""),
-        notes: [...(spokes.some((c) => c.low) ? ["* Low is good"] : []),
+        notes: [`The edge is the best ${teams ? "team" : "among regulars"}, and the center is the worst.`, ...(spokes.some((c) => c.low) ? ["* Low is good"] : []),
           ...tooFew(few), ...absent],
         draw: radar({ shapes, columns: spokes, mode }),
         table: { head: [["Stat", ""], ...shortNames(chosen.map((r) => r.name)).flatMap((n): [string, string][] => [[n, `The number of ${n}`], ["Pct", `The percentile of ${n}, where 100 is best`]])],
@@ -227,11 +221,8 @@ function Maker({ kind, type, params, set }: { kind: Kind; type: Exclude<DiagramT
             </select>
           </>}
           {type === "line" && <>
-            <label className="flex min-w-0 items-center gap-2 max-sm:w-full"><span className="text-soft max-sm:w-14">Stat</span>
-              <select className="control w-60 min-w-0 max-sm:flex-1" value={log.id} onChange={(e) => set({ stat: e.target.value === start.log ? null : e.target.value })}>
-                {LOG_STATS[kind].map((s) => <option key={s.id} value={s.id}>{s.name.replace(/ per game$/, "")}</option>)}
-              </select>
-            </label>
+            <StatSearch label="Stat" groups={[{ name: "", stats: LOG_STATS[kind].map((s) => ({ id: s.id, label: s.label, name: s.name.replace(/ per game$/, "") })) }]} value={log.id}
+              onChange={(s) => set({ stat: s === start.log ? null : s })} />
             <select className="control" aria-label="Average of" value={size} onChange={(e) => set({ games: e.target.value === "5" ? null : e.target.value })}>
               {WINDOWS.map((n) => <option key={n} value={n}>{n === "1" ? "Every game" : `Average of ${n} games`}</option>)}
             </select>

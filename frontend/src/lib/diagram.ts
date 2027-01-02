@@ -70,6 +70,16 @@ export function percentileOf(kind: Kind, rows: Row[], row: Row, c: Column, mode:
   return others.length ? (100 * others.filter((o) => (c.low ? o > value : o < value)).length) / others.length : null
 }
 
+/** How far out a number is in the radar: 100 for the best of those who are ranked, 50 for their average and 0 for the
+ *  worst. Percentiles would put everyone at the top in almost the same place, however far apart their numbers are. */
+export function placeOf(kind: Kind, rows: Row[], row: Row, c: Column, mode: Mode): number | null {
+  const value = valueOf(row, c, mode), league = rows.filter((r) => isRanked(kind, r, c, mode)).map((r) => valueOf(r, c, mode)!)
+  if (value === null || !league.length) return null
+  const average = mean(league), low = Math.min(...league), high = Math.max(...league), above = value > average
+  const part = value === average || low === high ? 0 : Math.min(1, (value - average) / ((above ? high : low) - average))
+  return 50 + (above === !c.low ? 50 : -50) * part
+}
+
 /** Which of two is ahead, judged by what is shown so that equal numbers are equal. Nobody is when a number is missing, or when
  *  only one of them has enough minutes or shots to be ranked. */
 export function aheadIn(kind: Kind, pair: [Row, Row], c: Column, mode: Mode): 0 | 1 | null {
