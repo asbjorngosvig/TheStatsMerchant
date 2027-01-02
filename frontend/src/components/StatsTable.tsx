@@ -86,7 +86,7 @@ export function StatsTable({ kind, rows, category, mode, sorting, onSort, number
                       className={`relative flex select-none [-webkit-touch-callout:none] w-full items-center justify-end px-2 py-2 text-[12.5px] font-semibold whitespace-nowrap hover:text-ink ${direction ? "text-accent" : "text-soft"}`}>
                       {flexRender(h.column.columnDef.header, h.getContext())}
                       {/* In the space beside the name, so that it takes no room in any column */}
-                      {direction && <span aria-hidden className="absolute right-0 w-2 text-center text-[8px]">{direction === "asc" ? "▲" : "▼"}</span>}
+                      {direction && <span aria-hidden className="absolute right-px w-[7px] text-center text-[8px]">{direction === "asc" ? "▲" : "▼"}</span>}
                     </button>
                   </th>
                 )

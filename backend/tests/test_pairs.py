@@ -204,7 +204,7 @@ def send(client, pair, choice=None, address=HOME, status=200):
 
 def saved(path):
     with closing(sqlite3.connect(path)) as con:
-        return con.execute("SELECT * FROM answers").fetchall()
+        return con.execute("SELECT * FROM picks").fetchall()
 
 
 def test_the_pairs_come_with_their_players_and_not_with_the_answers(client, pair):
@@ -241,10 +241,50 @@ def test_counts_what_everyone_picked(client, pair):
     assert send(client, pair) == {"counted": False, "answers": {str(a): 1, str(b): 2}}
 
 
+def test_answers_are_counted_apart_when_new_data_changes_the_stats_of_a_pair(client, tmp_path):
+    def shown():
+        return client.get("/api/pairs").json()["stats"]
+
+    def vote(name, stats, choice, address):
+        body = {"pair": [int(i) for i in name.split("-")], "choice": choice and int(choice), "stats": stats}
+        response = client.post("/api/pairs/answers", json=body, headers={"X-Visitor": address})
+        assert response.status_code == 200, response.text
+        return response.json()["answers"]
+    before = shown()
+    with closing(sqlite3.connect(tmp_path / "nba.sqlite")) as con, con:
+        con.execute("UPDATE calc_player SET FG3M = 0")
+        db.new_data_version(con)
+    after = shown()
+    name = next(n for n in before if n in after and before[n] != after[n])  # now with too few threes to be ranked
+    a, b = name.split("-")
+    assert vote(name, before[name], a, HOME) == {a: 1, b: 0}
+    assert vote(name, after[name], b, OTHER) == {a: 0, b: 1}
+    assert vote(name, before[name], None, OTHER) == {a: 1, b: 0}  # a page that is still open
+
+
+@pytest.mark.parametrize("stats", [
+    ["BPM", "TS_PCT"], ["TS_PCT"], ["TS_PCT", "BPM", "PER"], ["TS_PCT", "RATING"], [], "TS_PCT,BPM", None])
+def test_refuses_stats_that_no_pair_has(client, pair, stats, tmp_path):
+    assert client.post("/api/pairs/answers", json={"pair": pair, "choice": pair[0], "stats": stats}).status_code == 422
+    assert not (tmp_path / "answers.sqlite").exists()
+
+
+def test_earlier_answers_belong_to_the_stats_that_were_shown_then(tmp_path, monkeypatch):
+    monkeypatch.setenv("ANSWERS_DB", str(tmp_path / "a.sqlite"))
+    with closing(sqlite3.connect(tmp_path / "a.sqlite")) as con, con:
+        con.execute("""CREATE TABLE answers (season TEXT, first INTEGER, second INTEGER, picked_first INTEGER,
+                       picked_second INTEGER, PRIMARY KEY (season, first, second)) WITHOUT ROWID""")
+        con.execute("INSERT INTO answers VALUES (?, 1, 2, 3, 4)", (S,))
+    assert answers.totals(S, (1, 2), ("FT_PCT", "PER")) == {1: 0, 2: 0}
+    assert answers.totals(S, (1, 2), pairs.USUAL) == {1: 3, 2: 4}
+    answers.add(S, (1, 2), pairs.USUAL, 1)
+    assert answers.totals(S, (1, 2), pairs.USUAL) == {1: 4, 2: 4}  # and they are only taken over once
+
+
 def test_only_the_totals_are_on_the_disk(client, pair, tmp_path):
     send(client, pair, pair[1])
     send(client, pair, pair[1], OTHER)
-    assert saved(tmp_path / "answers.sqlite") == [(S, *pair, 0, 2)]
+    assert saved(tmp_path / "answers.sqlite") == [(S, *pair, "TS_PCT,BPM", 0, 2)]
     assert {f.name for f in tmp_path.iterdir()} <= {"nba.sqlite", "nba.sqlite-wal", "nba.sqlite-shm", "answers.sqlite"}
     assert not any(address.encode() in f.read_bytes() for f in tmp_path.glob("answers*") for address in (HOME, OTHER))
 
@@ -274,8 +314,8 @@ def test_two_programs_can_save_at_once(tmp_path, monkeypatch):
     # Each connection is its own, as when an old and a new container run for a moment beside each other.
     monkeypatch.setenv("ANSWERS_DB", str(tmp_path / "a.sqlite"))
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda i: answers.add(S, (1, 2), 1 + i % 2), range(40)))
-    assert answers.totals(S, (1, 2)) == {1: 20, 2: 20}
+        list(pool.map(lambda i: answers.add(S, (1, 2), pairs.USUAL, 1 + i % 2), range(40)))
+    assert answers.totals(S, (1, 2), pairs.USUAL) == {1: 20, 2: 20}
 
 
 @pytest.mark.parametrize("body", [

@@ -72,8 +72,8 @@ The downloaded data has [checks of its own](data.md#checking-the-data).
 | Only tests of the backend | `backend` |
 | Only the website, in `frontend/src` or `frontend/public` | `website`, `browser`, `containers` and `shared`, the backend tests that read the website, its tests, the README or `docs/` |
 | Only tests of the website | `website` and `shared`, and `browser` if they are browser tests |
-| Only the README or `docs/` | `shared` |
-| Only the rules for AI tools, or `reports/` | None |
+| Only the README, `docs/` or `CLAUDE.md` | `shared` |
+| Only the other rules for AI tools, or `reports/` | None |
 | A merge into `main` with exactly the files of a branch that passed | None, because they passed already |
 | Any other push to `main` | Everything |
 

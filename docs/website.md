@@ -115,9 +115,8 @@ and the stats: after new data most pairs are still there, in about the same orde
 
 PTS, REB, AST and STOCKS are always shown. The last two stats change from pair to pair: one about shooting (TS%, eFG%,
 3P% or FT%) and one about impact or role (BPM, PER, WS/48, USG% or TOV). They follow from the pair itself, so everyone
-sees the same two, also in a later list, because the answers of a pair are added up for the whole season. 3P% and FT%
-are only used when both players have made enough to be ranked in them, and a stat that one of them does not have is
-replaced by another. Fewer turnovers are better, and USG% does not count when deciding who is ahead. If the API does not
+sees the same two, also in a later list. 3P% and FT% are only used when both players have made enough to be ranked in
+them, and a stat that one of them does not have is replaced by another. Fewer turnovers are better, and USG% does not count when deciding who is ahead. If the API does not
 say which two to show, the website shows TS% and BPM.
 
 The website takes the first pair that the visitor has not seen, and nobody is in two pairs in a row if that can be
@@ -127,7 +126,9 @@ in the page before the choice. What others picked is only asked for after it.
 The pick count and last 1,000 pairs are kept in the visitor's browser as `pick-a-player`. A pair that is there is
 not counted again, also after a reload. If the browser stores nothing, it is kept until the page is closed.
 
-The server only saves totals: the season, the pair, and how many picked each player (`answers.py`). To make it hard
+The server only saves totals: the season, the pair, the two changing stats, and how many picked each player
+(`answers.py`). New data can change the two stats of a pair, so the answers are counted apart for each two that were
+shown. To make it hard
 to vote many times, an address counts once for each pair and for at most 150 pairs, until the memory of that is
 cleared, which is an hour after the first answer in it. It is never written to disk. An address that belongs to
 nobody, such as one from Docker's own network, can answer the same pair again, but all of those together only 600
@@ -170,8 +171,7 @@ below zero has no bar. Nobody is ahead when the shown numbers are equal, when on
 the two has enough minutes or shots to be ranked. The same goes for the best number on the comparison page. All of
 the stats are calculated, so every season and the last ten games have them.
 
-Where a low number is good, the scatter plot turns the axis around, the radar has it further out, and the graphic of
-two players says so. The scatter plot and the lists of the highest and lowest leave out players with too few minutes
+Where a low number is good, the scatter plot turns the axis around, and the radar has it further out and says so. The scatter plot and the lists of the highest and lowest leave out players with too few minutes
 to be ranked, but the scatter plot can show everyone.
 
 "Download image" gives a PNG that is 1600 pixels wide, in the light or dark colours of the page, with the title or

@@ -23,8 +23,8 @@ RULES = [
     ("frontend/src/lib/leaderboards.json", EVERYTHING),  # the API reads it
     ("frontend/src/test/groups.json", EVERYTHING),  # the made-up league reads it
     ("README.md", {"shared"}),
-    ("docs/*", {"shared"}),
-    ("CLAUDE.md", set()),
+    ("docs/*", {"shared"}),  # also checks the links, such as the one to CLAUDE.md
+    ("CLAUDE.md", {"shared"}),
     ("AGENTS.md", set()),
     (".claude/agents/*.md", set()),
     ("reports/*.md", set()),

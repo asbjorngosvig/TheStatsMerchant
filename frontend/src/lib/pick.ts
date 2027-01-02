@@ -38,10 +38,12 @@ export type Answers = Record<string, number>
 export type Split = { answers: Answers; counted: boolean }
 
 /** Saves an answer and gets those of everyone. Without a choice it only gets them. The game goes on without them if it fails. */
-export async function sendAnswer(pair: Pair, choice?: Row): Promise<Split | null> {
+export async function sendAnswer(data: Pairs, pair: Pair, choice?: Row): Promise<Split | null> {
+  // Answers are counted apart for each two stats. An older API knows only the usual ones, and refuses to be told.
+  const stats = data.stats && { stats: statsOf(data, pair).slice(ALWAYS.length).map(perGame) }
   try {
     const answer = await fetch("/api/pairs/answers", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, // also when the visitor leaves
-      signal: AbortSignal.timeout(10_000), body: JSON.stringify({ pair: pair.map((p) => p.id), choice: choice?.id ?? null }) })
+      signal: AbortSignal.timeout(10_000), body: JSON.stringify({ pair: pair.map((p) => p.id), choice: choice?.id ?? null, ...stats }) })
     return answer.ok ? await answer.json() : null
   } catch { return null }
 }

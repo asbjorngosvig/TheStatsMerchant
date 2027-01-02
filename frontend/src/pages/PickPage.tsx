@@ -73,7 +73,7 @@ function Game({ data, onResult }: { data: Pairs; onResult: (results: Results) =>
     setPicked(i)
     const of = pairName(pair), before = readResults().seen.includes(of) // answered in another tab, or long ago when all pairs are played
     onResult(addResult(pair)) // first, so that a reload does not count twice
-    void sendAnswer(pair, before ? undefined : pair[i]).then((split) => setSplits((all) => ({ ...all, [of]: split })))
+    void sendAnswer(data, pair, before ? undefined : pair[i]).then((split) => setSplits((all) => ({ ...all, [of]: split })))
   }
   const next = () => {
     setPair(nextPair(data, readResults().seen))

@@ -888,6 +888,8 @@ class Answer(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     pair: Annotated[list[Annotated[int, Field(ge=1, le=MAX_ID)]], Field(min_length=2, max_length=2)]
     choice: int | None = None
+    # The two changing stats that were shown. A page from before there were any shows the usual ones and sends nothing.
+    stats: Annotated[list[str], Field(min_length=2, max_length=2)] = list(pairs.USUAL)
 
 
 async def sent_answer(request: Request) -> Answer:
@@ -910,17 +912,21 @@ async def sent_answer(request: Request) -> Answer:
 def pick(request: Request, answer: Annotated[Answer, Depends(sent_answer)], season: ThisSeason):
     """Counts an answer, and tells how many picked each of the two. Without `choice` it only tells.
 
-    Only the total is saved. `counted` is false when the same address has answered this pair, or very many, in the last
-    hour. Someone who opened the page before the list changed can still answer the pairs of the one before."""
+    Only the total is saved, apart for each two `stats` that were shown. `counted` is false when the same address has
+    answered this pair, or very many, in the last hour.
+    Someone who opened the page before the list changed can still answer the pairs of the one before."""
     pair, now = tuple(sorted(answer.pair)), pairs.period()
     if not any(pair in pairs_of(season, number) for number in (now, now - 1)):
         raise HTTPException(404, "Not one of the pairs")
     if answer.choice is not None and answer.choice not in pair:
         raise HTTPException(422, "The choice is not one of the pair")
+    stats = tuple(answer.stats)
+    if not all(stat in some for stat, some in zip(stats, pairs.CHANGING, strict=True)):
+        raise HTTPException(422, "Not the stats of a pair")
     who = answers.visitor(request.headers.get("x-visitor") or (request.client and request.client.host))
     counted = answer.choice is not None and answer_limit.take(
-        who, pair, lambda: answers.add(season.season, pair, answer.choice))
-    return JSONResponse({"counted": counted, "answers": answers.totals(season.season, pair)},
+        who, pair, lambda: answers.add(season.season, pair, stats, answer.choice))
+    return JSONResponse({"counted": counted, "answers": answers.totals(season.season, pair, stats)},
                         headers={"Cache-Control": "no-store"})
 
 
