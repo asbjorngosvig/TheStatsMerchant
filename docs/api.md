@@ -34,7 +34,7 @@ http://localhost:8000/api/docs shows every option and lets you try it out. It is
 | `/api/player-directory` | Players in the profile sitemap by surname, with first and last regular seasons on file |
 | `/api/leaderboards/{kind}/{metric}` | Up to 50 qualified players or teams, with the definition, qualification rules and available seasons. Append `/2024-25` for an earlier season. |
 | `/api/teams`, `/api/players` | Everyone with their stats. Can be sorted and filtered, for tables and leaderboards, with `percentiles=true` for the percentile of every stat, `award_eligible_only=true` for players on pace for season awards, and `conference`, `min_age` and `max_age` for this season |
-| `/api/pairs` | The pairs of Pick a player in their order, and the players with their stats |
+| `/api/pairs` | The pairs of Pick a player in their order, the two stats that change for each pair (`stats`), and the players with their stats |
 | `POST /api/pairs/answers` | Counts an answer, `{"pair": [1, 2], "choice": 1}`, and tells how many picked each of the two. Without `choice` it only tells. The only address that saves anything |
 | `/api/compare/players?ids=1,2` | Two to ten players, or `teams`, side by side |
 | `/api/spread/teams?stat=DRTG` | One stat of all teams, or of the `players` who are ranked, the best first, with the average. `group` for stats of another group |

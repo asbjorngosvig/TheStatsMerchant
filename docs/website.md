@@ -108,10 +108,17 @@ stores nothing, it is kept until the page is closed.
 Two players are shown without their names, and the visitor picks the better one.
 
 The pairs are players with at least 24 minutes per game, whose [ratings](statistics.md#custom-ratings) are 2 to 6
-points apart, where neither is ahead in all six stats. Those with the same main position come first. `pairs.py`
+points apart, where neither is ahead in everything that is shown. Those with the same main position come first. `pairs.py`
 makes a list of up to 200, and everyone gets the same ones in the same order, so that the first pairs quickly have
 answers from others. A new list begins every second Monday. The list is not saved, because it follows from the date
 and the stats: after new data most pairs are still there, in about the same order.
+
+PTS, REB, AST and STOCKS are always shown. The last two stats change from pair to pair: one about shooting (TS%, eFG%,
+3P% or FT%) and one about impact or role (BPM, PER, WS/48, USG% or TOV). They follow from the pair itself, so everyone
+sees the same two, also in a later list, because the answers of a pair are added up for the whole season. 3P% and FT%
+are only used when both players have made enough to be ranked in them, and a stat that one of them does not have is
+replaced by another. Fewer turnovers are better, and USG% does not count when deciding who is ahead. If the API does not
+say which two to show, the website shows TS% and BPM.
 
 The website takes the first pair that the visitor has not seen, and nobody is in two pairs in a row if that can be
 avoided. When all are played, they come again from the beginning. The names are in the answer from the API, but not
