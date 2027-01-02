@@ -552,6 +552,8 @@ def test_game_html(con, games, monkeypatch, tmp_path):
 
     pages = {i: client.get(f"/game/g{i}") for i in range(2, 8)}  # without box scores, live, scheduled and postponed
     assert all(r.status_code == 200 and "X-Robots-Tag" not in r.headers for r in pages.values())
+    edit(con, "UPDATE player_games SET PLAYER_NAME = NULL WHERE GAME_ID = 'g1' AND PLAYER_ID = 101")
+    assert '<a href="/players/101"></a>' in client.get("/game/g1").text
     titles = {re.search("<title>(.*?)</title>", pages[i].text)[1] for i in (2, 4, 5, 6, 7)}  # 3 is on the day of 4
     assert len(titles) == 5
     assert "Final score" in pages[2].text and "postponed" in pages[6].text

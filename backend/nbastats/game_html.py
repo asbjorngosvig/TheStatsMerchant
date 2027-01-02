@@ -71,7 +71,8 @@ def document(game: dict) -> str:
              number(s["score"])] for s in sides]))
     for s in sides:
         if s["players"]:
-            rows = [[f'<a href="/players/{p["id"]}">{escape(p["name"])}</a>', *(number(p["stats"][c]) for c in COLUMNS)]
+            rows = [[f'<a href="/players/{p["id"]}">{escape(p["name"] or "")}</a>',
+                     *(number(p["stats"][c]) for c in COLUMNS)]
                     for p in s["players"]]
             parts.append(table(f"Box score of {escape(s['name'] or '')}", ["Player", *COLUMNS], rows))
     if game["meetings"]:
