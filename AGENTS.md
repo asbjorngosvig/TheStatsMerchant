@@ -28,6 +28,8 @@ and how everything works.
 
 - What is merged into `main` goes online by itself a few minutes after its tests have passed.
 - `data/nba.sqlite` is the real database, and there is only one. Try things out on a copy.
+- `HANDOFF.md` in the main folder, if it is there, has the owner's wishes, earlier decisions, open work and known traps. Read it
+  before you start, and keep it up to date. It is not in git either.
 - `NOTES.md` in the main folder is the owner's list of ideas and is not in git. Only change it when asked, and never
   start on anything under "For later" by yourself.
 - Explain things to the owner in plain language, and keep texts on the site short and natural.
