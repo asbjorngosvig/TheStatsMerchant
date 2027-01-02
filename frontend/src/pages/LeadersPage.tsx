@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { Link } from "react-router"
 import { useAddress } from "../lib/address"
 import { AwardsToggle } from "../components/AwardsToggle"
@@ -6,21 +7,23 @@ import { LeaderLinks } from "../components/LeaderLinks"
 import { PeriodChoice } from "../components/PeriodChoice"
 import { Failed, Loading, PageHead, usePageTitle } from "../components/Page"
 import { NameLink } from "../components/Names"
+import { StatSearch } from "../components/StatSearch"
 import { Tabs } from "../components/Tabs"
 import { TeamMark } from "../components/TeamMark"
 import { join } from "../components/StatsTable"
 import { useApiAll, type Kind, type Row, type Table } from "../lib/api"
+import { choices, nameOf } from "../lib/diagram"
 import { format, unit } from "../lib/format"
 import { leaderPageOf, leaderPath } from "../lib/leaderPages"
 import { boardsFor, leaders, sectionsFor, type Board } from "../lib/leaders"
 import { usePeriod, usePeriodLink, withColumns } from "../lib/period"
-import { CATEGORIES, formatOf, groupsNeeded, MODES, MODES_FOR, type Column, type Mode } from "../lib/stats"
+import { CATEGORIES, columnsOf, formatOf, groupsNeeded, MODES, MODES_FOR, type Column, type Mode } from "../lib/stats"
 import { teamColor } from "../lib/teams"
 
-/** `page` is the address of the page about this stat, for a card with the same numbers as that page. */
-function BoardCard({ kind, board, section, rows, mode, position, awards, page }: { kind: Kind; section: string; board: Board; rows: Row[]; mode: Mode; position: string; awards: boolean; page?: string }) {
+/** `page` is the address of the page about this stat, for a card with the same numbers as that page. `count` is how many it shows. */
+function BoardCard({ kind, board, section, rows, mode, position, awards, page, count = 5 }: { kind: Kind; section: string; board: Board; rows: Row[]; mode: Mode; position: string; awards: boolean; page?: string; count?: number }) {
   const { column } = board, link = usePeriodLink()
-  const top = leaders(rows, column, mode, 5), Title = section ? "h3" : "h2"
+  const top = leaders(rows, column, mode, count), Title = section ? "h3" : "h2"
   const show = (value: number) => format(value, formatOf(column, mode)) + unit(column.format)
   const all = new URLSearchParams({ view: board.category, sort: column.stat, ...(mode === "game" ? {} : { mode }), ...(position && { position }), ...(awards && { awards: "1" }) })
   const title = page ? <Link to={page} className="hover:text-ink hover:underline">{board.title}<span className="sr-only"> leaders</span> <span aria-hidden>›</span></Link> : board.title
@@ -42,7 +45,7 @@ function BoardCard({ kind, board, section, rows, mode, position, awards, page }:
       <ol>
         {top.slice(1).map(({ row, rank, value }) => (
           <li key={row.id} className="relative flex items-center gap-2.5 border-t border-row px-4 py-2 hover:bg-raised">
-            <span className="w-3 text-right text-soft tabular-nums">{rank}</span>
+            <span className={`${count > 9 ? "w-5" : "w-3"} text-right text-soft tabular-nums`}>{rank}</span>
             <TeamMark letters={kind === "players"} team={row.team} id={kind === "teams" ? row.id : row.team_id} />
             <NameLink row kind={kind} id={row.id} className="truncate font-bold">{row.name}</NameLink>
             <span className="ml-auto font-semibold tabular-nums">{show(value)}</span>
@@ -65,7 +68,12 @@ export function LeadersPage({ kind }: { kind: Kind }) {
   const canAward = kind === "players" && (period.complete || period.last10), awards = canAward && params.get("awards") === "1"
   // The page opens with a few stats that most people look for. A category has a board for each of its stats.
   const category = CATEGORIES[kind].find((c) => c.id === params.get("view"))
-  const sections = category ? sectionsFor(withColumns(category, (c) => period.has(kind, c)))
+  const offered = useMemo(() => choices(kind, (c) => c.stat !== "GP" && period.has(kind, c)).map((g) => ({
+    name: g.name, stats: g.columns.map((c) => ({ id: c.stat, label: c.label, name: nameOf(c, "total"), about: c.title })) })), [kind, period.complete, period.last10])
+  // A stat that was searched for has the page to itself, with more than five.
+  const stat = category && columnsOf(category).find((c) => c.stat === params.get("stat") && c.stat !== "GP" && period.has(kind, c))
+  const sections = stat ? [{ name: "", boards: [{ title: nameOf(stat, "total"), category: category.id, column: stat }] }]
+    : category ? sectionsFor(withColumns(category, (c) => period.has(kind, c)))
     : [{ name: "", boards: boardsFor(kind).filter((b) => period.has(kind, b.column)) }]
   const filters = `&percentiles=true${kind === "players" ? "&qualified=true" : ""}${kind === "players" && position ? `&position=${position}` : ""}${awards ? "&award_eligible_only=true" : ""}`
   // "calculated" comes first, because it knows everyone's team.
@@ -91,8 +99,10 @@ export function LeadersPage({ kind }: { kind: Kind }) {
           ))}
         </nav>}
         tabs={<Tabs label="Category" options={[["", "Highlights"], ...CATEGORIES[kind].map((c) => [c.id, c.name] as const)]} value={category?.id ?? ""}
-          onChange={(id) => set({ view: id || null }, id !== (category?.id ?? ""))} />} />
+          onChange={(id) => set({ view: id || null, stat: null }, !!stat || id !== (category?.id ?? ""))} />} />
       <div className="mb-4 flex flex-wrap gap-2">
+        <StatSearch placeholder="Search for a stat" groups={offered} value={stat?.stat ?? ""}
+          onChange={(id) => set({ view: CATEGORIES[kind].find((c) => columnsOf(c).some((s) => s.stat === id))!.id, stat: id }, true)} />
         <PeriodChoice set={set} />
         <Choices<Mode> label="Box score numbers" options={MODES_FOR[kind].map((m) => [m, MODES[m].label])} value={mode} onChange={(m) => set({ mode: m === "game" ? null : m })} />
         {kind === "players" && <Choices label="Position" options={[["", "All"], ["G", "Guards"], ["F", "Forwards"], ["C", "Centers"]]} value={position} onChange={(p) => set({ position: p || null })} />}
@@ -101,8 +111,8 @@ export function LeadersPage({ kind }: { kind: Kind }) {
       {error ? <Failed error={error} retry={retry} missing={period.missing("There are no stats for this part of the season yet.")} /> : loading || !data ? <Loading /> : sections.map(({ name, boards }) => (
         <section key={name} aria-label={name || undefined} className={name ? "mb-6" : ""}>
           {name && <h2 className="mb-2.5">{name}</h2>}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {boards.map((b) => <BoardCard key={b.title} section={name} kind={kind} board={b} rows={rows} mode={mode} position={kind === "players" ? position : ""} awards={awards} page={pageOf(b.column)} />)}
+          <div className={stat ? "mx-auto max-w-[640px]" : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"}>
+            {boards.map((b) => <BoardCard key={b.title} section={name} kind={kind} board={b} rows={rows} mode={mode} position={kind === "players" ? position : ""} awards={awards} page={pageOf(b.column)} count={stat ? 20 : 5} />)}
           </div>
         </section>
       ))}
