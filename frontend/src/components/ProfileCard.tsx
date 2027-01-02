@@ -6,7 +6,7 @@ import { hasLogo, teamColor } from "../lib/teams"
 import { TeamLogo } from "./TeamMark"
 import { Trophies } from "./Trophies"
 
-/** A photo with a free license, and what the license asks to be shown with it. */
+/** A player photo, its credit and its license status. */
 export type Photo = { src: string; by: string; license: string; license_url: string | null; page: string }
 
 /** A photo with the jersey number in the corner, on a slanted panel. Without a photo it has the number or the team's logo on the

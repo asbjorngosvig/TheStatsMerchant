@@ -56,3 +56,4 @@ the same files.
 - Never the real team logos, or drawings that copy them. Our own drawings are in `frontend/public/logos/`.
 - Player photos only with a free license (public domain, CC0, CC BY or CC BY-SA) from Wikimedia Commons, stored in
   `frontend/public/photos/`, always with the photographer and license shown on the page. Never from NBA.com or agencies.
+  The only exception is the existing Cooper Flagg Montverde crop documented in README.md. Replacements follow the usual rule.

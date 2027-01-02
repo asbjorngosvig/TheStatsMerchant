@@ -436,16 +436,17 @@ artwork because browsers cache the SVG files for a day.
 
 #### Photos of players
 
-Most player pages have a photo. All of them come from Wikimedia Commons and are public domain, CC0, CC BY or CC BY-SA. The page shows
-the photographer and the license, with links to both, and says that the photo is cropped. Players without a good free photo get a panel with their number.
+Most player pages have a photo. The Commons photos are public domain, CC0, CC BY or CC BY-SA. The page shows
+the photographer and the license, with links to both, and says that the photo is cropped. Players without a photo get a panel with their number.
+Cooper Flagg's Montverde portrait is the sole exception. It links to the original Instagram post. The photographer and reuse rights are unverified.
 
 The pictures are `frontend/public/photos/<player id>.webp`, 400 x 440 pixels and at most 60 KB, with the face a little left of the middle in the upper part.
-`frontend/src/lib/photos.json` has the photographer (`by`), `license`, `license_url` and the `page` on Commons of each one.
+`frontend/src/lib/photos.json` has the credit (`by`), `license`, `license_url` and source `page` of each one.
 
 - **Replace** a photo: put the new picture in place of the old one and change its entry in `photos.json`. Only use the licenses above.
 - **Remove** a photo: delete the picture and its entry.
 
-The tests fail if a picture and its entry don't match, or if the photographer, the page on Commons or an allowed license is missing.
+The tests check the files against their entries, the exact Flagg crop and disclosure, and the photographer, Commons page and license for every other photo.
 The photos keep their own licenses, so anyone who uses them elsewhere must follow those. For CC BY-SA photos, the cropped version has the same license as the original.
 
 The bar at the top has a box for every game of a day, with the score or the start and the records. The arrows go
