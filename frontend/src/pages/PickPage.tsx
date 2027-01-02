@@ -8,7 +8,7 @@ import { useApi, type Row } from "../lib/api"
 import { explain, explainNumbers } from "../lib/explain"
 import { format } from "../lib/format"
 import PHOTOS from "../lib/photos.json"
-import { addResult, nextPair, pairName, PICK_PATH, PICK_STATS, readResults, sendAnswer, type Pair, type Pairs, type Results, type Split } from "../lib/pick"
+import { addResult, nextPair, pairName, PICK_PATH, readResults, sendAnswer, statsOf, type Pair, type Pairs, type Results, type Split } from "../lib/pick"
 import { perGame } from "../lib/profile"
 import { teamColor } from "../lib/teams"
 
@@ -104,7 +104,7 @@ function Game({ data, onResult }: { data: Pairs; onResult: (results: Results) =>
         <table {...group} className="w-full table-fixed" aria-label="Stats of both players">
           <thead className="sr-only"><tr><th scope="col">{names[0]}</th><th scope="col">Stat</th><th scope="col">{names[1]}</th></tr></thead>
           <tbody>
-            {PICK_STATS.map((c) => {
+            {statsOf(data, pair).map((c) => {
               const [a, b] = pair.map((p) => format(p[perGame(c)], c.format))
               return (
                 <tr key={c.stat} className="[&:not(:first-child)>*]:border-t [&>*]:border-row [&>*]:py-2 [&>td]:text-[26px] [&>td]:leading-tight [&>td]:font-bold">

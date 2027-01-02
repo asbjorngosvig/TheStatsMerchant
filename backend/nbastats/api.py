@@ -857,8 +857,11 @@ def known(season: Season, table: str, key: str, column: str) -> dict[int, object
 answer_limit = answers.Limit()
 
 
-def pairs_of(season: Season, number: int) -> list[tuple[int, int]]:
-    return season.cached(f"pairs {number}", "calc_player", lambda: pairs.choose(season.table("calc_player"), number))
+def pairs_of(season: Season, number: int) -> dict[tuple[int, int], tuple[str, ...]]:
+    def load():
+        ranked = qualifier(season, KINDS["players"])
+        return pairs.choose(season.table("calc_player"), number, lambda p, stat: ranked(p["PLAYER_ID"], stat))
+    return season.cached(f"pairs {number}", "calc_player", load)
 
 
 def this_season(database: OpenDatabase) -> Season:
@@ -871,10 +874,11 @@ ThisSeason = Annotated[Season, Depends(this_season)]
 @app.get("/api/pairs")
 def pairs_to_pick(season: ThisSeason):
     """Pairs of players who are hard to choose between, the same for everyone and in the same order, with the stats to
-    compare. The list changes every second Monday."""
+    compare. `stats` has the two that are only shown for some pairs, by the ids of the pair with the smaller one first,
+    as in "1-2". The list changes every second Monday."""
     chosen = pairs_of(season, pairs.period())
     used = {id for pair in chosen for id in pair}
-    return season.answer(pairs=chosen, players=[
+    return season.answer(pairs=list(chosen), stats={f"{a}-{b}": stats for (a, b), stats in chosen.items()}, players=[
         {"id": p["PLAYER_ID"], "name": p["PLAYER_NAME"], "team_id": p["TEAM_ID"], "team": p["TEAM_ABBREVIATION"],
          **{c: p[c] for c in (*pairs.STATS, pairs.RATING)}}
         for p in season.table("calc_player") if p["PLAYER_ID"] in used])
