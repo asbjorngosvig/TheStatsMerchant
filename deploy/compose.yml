@@ -1,4 +1,4 @@
-# The website on a server, behind a Caddy that is shared with other websites. See README.md.
+# The website on a server, behind a Caddy that is shared with other websites. See docs/deployment.md.
 name: thestatsmerchant
 
 x-common: &common
