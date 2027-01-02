@@ -206,10 +206,10 @@ class Season:
 
     def passing(self) -> list[dict]:
         """The passing stats of players, with the points per game they scored or assisted."""
-        points = {p["PLAYER_ID"]: p["PTS_PG"] for p in self.rows("calc_player")}
+        points = {p["PLAYER_ID"]: p.get("PTS_PG") for p in self.rows("calc_player")}
 
         def created(r):
-            own, assisted = points.get(r["PLAYER_ID"]), r.get("AST_POINTS_CREATED")
+            own, assisted = points.get(r.get("PLAYER_ID")), r.get("AST_POINTS_CREATED")
             return None if own is None or assisted is None else round(own + assisted, 1)
         return [{**r, "PTS_CREATED": created(r)} for r in self.rows("player_track_passing")]
 
