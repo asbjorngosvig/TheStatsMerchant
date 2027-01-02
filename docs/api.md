@@ -35,7 +35,7 @@ http://localhost:8000/api/docs shows every option and lets you try it out. It is
 | `/api/leaderboards/{kind}/{metric}` | Up to 50 qualified players or teams, with the definition, qualification rules and available seasons. Append `/2024-25` for an earlier season. |
 | `/api/teams`, `/api/players` | Everyone with their stats. Can be sorted and filtered, for tables and leaderboards, with `percentiles=true` for the percentile of every stat, `award_eligible_only=true` for players on pace for season awards, and `conference`, `min_age` and `max_age` for this season |
 | `/api/pairs` | The pairs of Pick a player in their order, the two stats that change for each pair (`stats`), and the players with their stats |
-| `POST /api/pairs/answers` | Counts an answer, `{"pair": [1, 2], "choice": 1}`, and tells how many picked each of the two. Without `choice` it only tells. The only address that saves anything |
+| `POST /api/pairs/answers` | Counts an answer, `{"pair": [1, 2], "choice": 1, "stats": ["TS_PCT", "BPM"]}` with the two changing stats that were shown, and tells how many picked each of the two. Without `choice` it only tells. The only address that saves anything |
 | `/api/compare/players?ids=1,2` | Two to ten players, or `teams`, side by side |
 | `/api/spread/teams?stat=DRTG` | One stat of all teams, or of the `players` who are ranked, the best first, with the average. `group` for stats of another group |
 | `/api/careers?ids=2544,1629029&columns=PTS_PG,GP` | Every season of up to ten players, the first one first. `began` is when the career began, and without `complete` seasons since then are missing |

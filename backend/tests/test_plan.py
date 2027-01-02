@@ -18,7 +18,8 @@ SITE = {"shared", "website", "containers", "browser"}
 
 @pytest.mark.parametrize("files, parts", [
     ([], set()),
-    (["CLAUDE.md", "AGENTS.md", ".claude/agents/qa.md", "reports/NBA search audit.md"], set()),
+    (["AGENTS.md", ".claude/agents/qa.md", "reports/NBA search audit.md"], set()),
+    (["CLAUDE.md"], {"shared"}),
     (["README.md"], {"shared"}),
     (["docs/api.md"], {"shared"}),
     (["README.md", "docs/statistics.md", "CLAUDE.md"], {"shared"}),

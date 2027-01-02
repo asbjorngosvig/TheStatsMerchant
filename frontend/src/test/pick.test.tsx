@@ -74,6 +74,7 @@ it("always shows the same four stats, and the two that the API chose for the pai
   expect(screen.getByRole("dialog").textContent).not.toMatch(/\dth|Average/)
   await userEvent.keyboard("{Escape}")
   await pick(2)
+  expect(fake.sent).toEqual([{ pair: expect.arrayContaining([1, 2]), choice: 2, stats: ["FG3_PCT", "TOV_PG"] }]) // so that it is counted with those who saw the same
   expect(rows()).toEqual([...FOUR, "3P%", "TOV"])
   await userEvent.click(screen.getByRole("button", { name: "Next pair" }))
   expect(rows()).toEqual([...FOUR, "eFG%", "USG%"])

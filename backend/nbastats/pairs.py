@@ -4,8 +4,9 @@ Everyone gets the same pairs in the same order. So the first ones collect answer
 what others chose. A new list begins every second Monday. It is not saved, because it follows from the date and the
 stats. New data only moves the pairs whose players changed.
 
-Four stats are always shown, and two change from pair to pair. Those follow from the pair alone, not from the list or
-the visitor, because the answers of a pair are added up for the whole season: everyone must have judged the same stats.
+Four stats are always shown, and two change from pair to pair. Those follow from the pair, not from the list or the
+visitor, so that the answers of a pair can be added up. New data can still change them, when one of the two players is
+no longer ranked in a percentage. So the answers are counted apart for each two stats, see answers.py.
 """
 import hashlib
 import math
